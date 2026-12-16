@@ -1,0 +1,304 @@
+"""Home: the daily dashboard."""
+from __future__ import annotations
+
+import hashlib
+import secrets
+from datetime import date, datetime
+
+from PySide6.QtCore import QTimer
+from PySide6.QtWidgets import QGridLayout
+
+from sibyl.core import ui
+from sibyl.core.store import Settings
+from sibyl.core.worker import run_async
+from sibyl.home import content
+from sibyl.home.widgets import Orrery, RuneStone, Sparkline, TarotCard, moon_phase
+from sibyl.shell import registry
+from sibyl.shell.base import WorkspaceBase
+
+
+def daily_index(n: int, salt: str, day: date | None = None) -> int:
+    d = (day or date.today()).isoformat()
+    return int(hashlib.sha256(f"{salt}:{d}".encode()).hexdigest(), 16) % n
+
+
+class HomeWorkspace(WorkspaceBase):
+    COMMANDS = [("Draw tarot cards", "draw_tarot"), ("Cast runes", "cast_runes"),
+                ("Say the word of the day", "speak"), ("Another Latin word", "next_word")]
+
+    def __init__(self, shell=None):
+        super().__init__(shell)
+        self.state = Settings("home", {"ecclesiastical": False, "draws": {}})
+        self.page = ui.Page(self._greeting(), datetime.now().strftime("%A %d %B %Y"), scroll=True)
+        self.setLayout(ui.vbox(self.page))
+        self.page.header.add(ui.button("Customise", "settings", lambda: shell.open_workspace("settings"), flat=True))
+
+        grid = QGridLayout()
+        grid.setSpacing(16)
+        grid.addWidget(self._word_card(), 0, 0, 1, 2)
+        grid.addWidget(self._sky_card(), 0, 2)
+        grid.addWidget(self._tarot_card(), 1, 0, 1, 2)
+        grid.addWidget(self._rune_card(), 1, 2)
+        grid.addWidget(self._markets_card(), 2, 0)
+        grid.addWidget(self._forecast_card(), 2, 1)
+        grid.addWidget(self._saying_card(), 2, 2)
+        for c in range(3):
+            grid.setColumnStretch(c, 1)
+        self.page.add(grid)
+        self.page.add(self._launch_row())
+        self.page.add("stretch")
+        self.clock = QTimer(self, interval=60_000, timeout=self._tick)
+        self.clock.start()
+        self._restore_draws()
+
+    def _greeting(self) -> str:
+        h = datetime.now().hour
+        return "Good morning" if h < 12 else "Good afternoon" if h < 18 else "Good evening"
+
+    def _tick(self):
+        self.page.header.title.setText(self._greeting())
+        self.page.header.subtitle.setText(datetime.now().strftime("%A %d %B %Y"))
+
+    # word of the day ---------------------------------------------------
+    def _word_card(self):
+        card = ui.Card("Word of the day")
+        self.word_i = daily_index(len(content.LATIN), "latin")
+        self.word = ui.label("", "Huge")
+        self.word_pos = ui.Badge("", "accent")
+        self.ipa = ui.label("", "Muted")
+        self.meaning = ui.label("", "SectionTitle", wrap=True)
+        self.example = ui.label("", "Muted", wrap=True)
+        self.pron = ui.Segmented([("classical", "Classical"), ("church", "Church Latin")],
+                                 "church" if self.state.get("ecclesiastical") else "classical")
+        self.pron.changed.connect(lambda v: (self.state.set("ecclesiastical", v == "church"), self._show_word()))
+        speak = ui.button("Say it", "speak", self.speak, tip="Uses your system's text-to-speech voice")
+        another = ui.button("Another word", "refresh", self.next_word, flat=True)
+        card.add(ui.hbox(self.word, self.word_pos, "stretch"), self.ipa, self.meaning, self.example,
+                 ui.hbox(self.pron, speak, "stretch", another))
+        self._show_word()
+        return card
+
+    def _show_word(self):
+        w, ipa_c, ipa_e, pos, meaning, ex, ex_en = content.LATIN[self.word_i]
+        self.word.setText(w)
+        self.word_pos.setText(pos)
+        church = self.pron.value() == "church"
+        self.ipa.setText(f"/{ipa_e if church else ipa_c}/   ·   {'Church' if church else 'Classical'} pronunciation")
+        self.meaning.setText(meaning.capitalize())
+        self.example.setText(f"<i>{ex}</i> — {ex_en}")
+
+    def next_word(self):
+        self.word_i = (self.word_i + 1) % len(content.LATIN)
+        self._show_word()
+
+    def speak(self):
+        try:
+            from PySide6.QtTextToSpeech import QTextToSpeech
+        except ImportError:
+            ui.toast("Text-to-speech is not available in this Qt installation.")
+            return
+        if not hasattr(self, "_tts"):
+            self._tts = QTextToSpeech(self)
+            for loc in self._tts.availableLocales():
+                if loc.name().startswith("it"):  # Italian voices read Latin far better than English ones
+                    self._tts.setLocale(loc)
+                    break
+        if not self._tts.availableVoices():
+            ui.toast("No system voice is installed. On Fedora install speech-dispatcher and espeak-ng.")
+            return
+        self._tts.setRate(-0.25)
+        self._tts.say(content.LATIN[self.word_i][0])
+
+    # sky ---------------------------------------------------------------
+    def _sky_card(self):
+        card = ui.Card("The sky today", "Planets at their mean positions around the sun, drifting forward in time.")
+        card.add(Orrery())
+        return card
+
+    # tarot -------------------------------------------------------------
+    def _tarot_card(self):
+        card = ui.Card("Three-card reading", "Past, present and possible future. For reflection, not prediction.")
+        self.tarot_widgets = [TarotCard() for _ in range(3)]
+        self.tarot_text = [ui.label("", "Muted", wrap=True) for _ in range(3)]
+        row = ui.hbox(spacing=12)
+        for i in range(3):
+            col = ui.vbox(ui.label(content.POSITIONS[i], "Faint"), self.tarot_widgets[i], self.tarot_text[i], spacing=6)
+            row.addLayout(col, 1)
+        card.add(row)
+        card.add_action(ui.button("Draw", "sparkle", self.draw_tarot))
+        return card
+
+    def draw_tarot(self, save=True):
+        deck = content.tarot_deck()
+        picks = []
+        while len(picks) < 3:
+            i = secrets.randbelow(len(deck))
+            if i not in [p[0] for p in picks]:
+                picks.append((i, secrets.randbelow(4) == 0))
+        self._show_tarot(picks)
+        if save:
+            self._save_draw("tarot", picks)
+
+    def _show_tarot(self, picks):
+        deck = content.tarot_deck()
+        for slot, (i, rev) in enumerate(picks):
+            c = deck[i]
+            self.tarot_widgets[slot].set_card(c, rev, content.POSITIONS[slot])
+            self.tarot_text[slot].setText(f"<b>{c['name']}{' (reversed)' if rev else ''}</b><br>"
+                                          f"{c['reversed'] if rev else c['upright']}")
+
+    # runes ---------------------------------------------------------------
+    def _rune_card(self):
+        card = ui.Card("Rune cast", "Three stones from the Elder Futhark.")
+        self.stones = [RuneStone() for _ in range(3)]
+        self.rune_text = ui.label("Cast the stones to read them.", "Muted", wrap=True)
+        card.add(ui.hbox(*self.stones), self.rune_text)
+        card.add_action(ui.button("Cast", "sparkle", self.cast_runes))
+        return card
+
+    def cast_runes(self, save=True):
+        idx = []
+        while len(idx) < 3:
+            i = secrets.randbelow(len(content.RUNES))
+            if i not in idx:
+                idx.append(i)
+        self._show_runes(idx)
+        if save:
+            self._save_draw("runes", idx)
+
+    def _show_runes(self, idx):
+        lines = []
+        for slot, i in enumerate(idx):
+            rune = content.RUNES[i]
+            self.stones[slot].set_rune(rune)
+            lines.append(f"<b>{content.POSITIONS[slot]}: {rune[0]}</b> ({rune[2]}) — {rune[3]}")
+        self.rune_text.setText("<br>".join(lines))
+
+    def _save_draw(self, kind, value):
+        draws = self.state.get("draws")
+        draws = draws if isinstance(draws, dict) else {}
+        draws[kind] = {"day": date.today().isoformat(), "value": value}
+        self.state.set("draws", draws)
+
+    def _restore_draws(self):
+        draws = self.state.get("draws") or {}
+        today = date.today().isoformat()
+        t = draws.get("tarot")
+        if t and t.get("day") == today:
+            self._show_tarot([tuple(x) for x in t["value"]])
+        else:
+            self.draw_tarot()
+        r = draws.get("runes")
+        if r and r.get("day") == today:
+            self._show_runes(r["value"])
+        else:
+            self.cast_runes()
+
+    # markets glance ------------------------------------------------------
+    def _markets_card(self):
+        card = ui.Card("Markets")
+        self.market_rows = ui.vbox(spacing=6)
+        self.market_note = ui.label("Loading your watchlist…", "Faint", wrap=True)
+        card.add(self.market_rows, self.market_note)
+        card.add_action(ui.button("Open", None, lambda: self.shell.open_workspace("markets"), flat=True))
+        return card
+
+    def _load_markets(self):
+        try:
+            from sibyl.markets import service
+        except Exception as exc:  # Markets missing should not break Home
+            self.market_note.setText(f"Markets unavailable: {exc}")
+            return
+        wl = service.watchlist()[:4]
+        if not wl:
+            self.market_note.setText("Your watchlist is empty.")
+            return
+
+        def work():
+            out = []
+            for m in wl:
+                s = service.shared_router().history(m, "1d", cached_only=False)
+                out.append((m, s))
+            return out
+
+        def done(rows):
+            while self.market_rows.count():
+                it = self.market_rows.takeAt(0)
+                if it.layout():
+                    while it.layout().count():
+                        w = it.layout().takeAt(0).widget()
+                        if w:
+                            w.deleteLater()
+            for m, s in rows:
+                spark = Sparkline()
+                if s and s.ok and len(s.bars) > 1:
+                    closes = [b.close for b in s.bars[-60:]]
+                    spark.set_values(closes)
+                    chg = (closes[-1] / closes[0] - 1) * 100
+                    val = f"{closes[-1]:,.2f}  <span style='color:{'#3FC98A' if chg >= 0 else '#F06A6A'}'>{chg:+.1f}%</span>"
+                else:
+                    val = "<span style='color:gray'>no data</span>"
+                name = ui.label(f"<b>{m.label}</b>")
+                name.setMinimumWidth(70)
+                self.market_rows.addLayout(ui.hbox(name, spark, ui.label(val)))
+            self.market_note.setText("Daily closes over about three months. History, not live quotes.")
+
+        run_async(work, done, lambda e: self.market_note.setText(f"Could not load markets: {e}"))
+
+    # forecast glance -----------------------------------------------------
+    def _forecast_card(self):
+        card = ui.Card("Forecast desk")
+        self.fc_gloom = ui.label("—", "Big")
+        self.fc_text = ui.label("", "Muted", wrap=True)
+        card.add(ui.label("Gloom index", "Faint"), self.fc_gloom, self.fc_text)
+        card.add_action(ui.button("Open", None, lambda: self.shell.open_workspace("forecast"), flat=True))
+        return card
+
+    def _load_forecast(self):
+        try:
+            from sibyl.forecast.db import Ledger
+            s = Ledger().summary()
+        except Exception as exc:
+            self.fc_text.setText(f"Forecasts unavailable: {exc}")
+            return
+        g = s.get("gloom")
+        self.fc_gloom.setText("—" if g is None else f"{g:+.0f}")
+        parts = [f"{s['open']} open forecasts"]
+        if s.get("due"):
+            parts.append(f"{s['due']} due for resolution")
+        if s.get("brier") is not None:
+            parts.append(f"Brier score {s['brier']:.3f} over {s['resolved']} resolved")
+        nxt = s.get("next")
+        if nxt:
+            parts.append(f"Next deadline: {nxt}")
+        self.fc_text.setText("<br>".join(parts) if s["open"] or s.get("resolved") else
+                             "No forecasts yet. Open Forecast to build your first outlook.")
+
+    # saying --------------------------------------------------------------
+    def _saying_card(self):
+        latin, english, who = content.SAYINGS[daily_index(len(content.SAYINGS), "saying")]
+        card = ui.Card("Saying")
+        card.add(ui.label(f"<span style='font-size:14pt'><i>{latin}</i></span>", wrap=True),
+                 ui.label(english, wrap=True), ui.label(f"— {who}", "Faint"), "stretch")
+        age, name, illum = moon_phase()
+        card.add(ui.label(f"Moon: {name.lower()}, {illum * 100:.0f}% lit", "Faint"))
+        return card
+
+    def _launch_row(self):
+        tiles = []
+        for ws in registry.WORKSPACES[1:-1]:
+            b = ui.button(f"  {ws.title}", ws.icon, lambda k=ws.key: self.shell.open_workspace(k))
+            b.setMinimumHeight(44)
+            b.setToolTip(ws.blurb)
+            tiles.append(b)
+        card = ui.Card("Jump to")
+        card.add(ui.hbox(*tiles))
+        return card
+
+    def activated(self):
+        self._tick()
+        QTimer.singleShot(50, self._load_forecast)
+        if not getattr(self, "_markets_loaded", False):
+            self._markets_loaded = True
+            QTimer.singleShot(300, self._load_markets)
+

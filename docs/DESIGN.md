@@ -1,0 +1,85 @@
+# Sibyl Suite — design notes
+
+Sibyl Suite is a from-scratch rebuild of the functionality of *Marble Oracle 0.5.5*. No code, artwork, fonts, sounds
+or data files were taken from it; the only bundled data file is the EFF Long Wordlist (CC BY 3.0 US), obtained from the
+`xkcdpass` package and credited in `sibyl/data/CREDITS.md`. All icons, the app mark, the tarot and rune artwork, the
+orrery, the Latin word list and the sayings were written or drawn in code for this project.
+
+## 1. What the original did, and where it lives now
+
+| Marble Oracle | Sibyl Suite | Notes |
+|---|---|---|
+| HOME: Latin word of the moment with IPA and recorded voices | Home › Word of the day | 60 hand-written entries, classical and Church IPA, example sentence; *Say it* uses the system's speech engine |
+| HOME: tarot, runes | Home › Three-card reading, Rune cast | Full 78-card deck and 24 Elder Futhark runes, drawn in code; today's draw is remembered |
+| HOME: ASCII statues, the train "transmission" scene | Home › The sky today | Replaced by an animated orrery with real mean planetary positions and the moon's phase |
+| HOME: rotating watchlist chart | Home › Markets card | Sparklines and change for the first four watchlist markets |
+| OGGCULTIST: library, artists, albums, playlists | Music › Songs, Albums, Artists, Playlists | Plus smart playlists (most played, recently added), M3U import/export, drag-and-drop |
+| OGGCULTIST: shuffle, repeat off/all/album/one, previous through history, click-to-seek, hold to fast-forward | Music player | Same behaviour, plus an editable *Up next* queue and resume |
+| OGGCULTIST: FLAC→Opus converter, safe publishing, never overwrite | Music › Convert | Opus, MP3, AAC, Vorbis or FLAC; `.partial` then rename; length check; existing outputs skipped |
+| OGGCULTIST: album-art editor (colour, three lines, text colour) | Music › Cover designer | Four styles; saves `cover.jpg` beside the album instead of rewriting audio files; designs are used by the converter |
+| OGGCULTIST: album lookups | Music › Find cover online | MusicBrainz + Cover Art Archive, only on request |
+| EIDOLITH: player (12 fps preview) | Video › Player | A real hardware-accelerated player via Qt Multimedia, with tracks, subtitles, speed, A–B, screenshots, frame step, resume |
+| EIDOLITH: AV1/HEVC/H.264 profiles, GPU probe, queue that continues past failures, per-job logs, tidy names, HDR refused, originals untouched | Video › Convert and Queue | Same rules, plus a 20-second size/time estimate, plain-English quality labels, compare source and result, copy diagnostics |
+| AUGURSPEX: 1–9 charts, line/candles, signals, observation table, source details, status badges, CSV import/export with formula guard, keys never written to disk, cool-downs | Markets | Same rules ("never draw a value no source supplied"), plus crosshair read-out, zoom/pan, SMA 50 and Bollinger overlays, optional keychain storage |
+| OVERCAST: broad outlooks, scenarios, gloom index, signposts, pre-mortem, ensemble runs averaged in code, ledger, calendar + .ics, Brier, gloom bias, calibration, news/briefings, methods | Forecast | Same method; works with LM Studio, Ollama or llama.cpp; the model server must be local |
+| PASSPHRASE (DICEKEY): three words, alliterating pair, two digits and a symbol, per-part re-roll, 60 s clipboard clear | Passphrase › Signature phrase | Same rules and entropy (44.3 bits), plus classic passphrases and passwords, strength meter and crack-time estimate |
+| TOUCH TYPE: Home Row, Word Sprint, Keyfall, Sentence Lab, finger guidance, best scores | Typing | Lessons are now adaptive (keybr-style), plus a progress chart and per-key heatmap |
+| Appearance (dark/light/classic, accents), welcome guide (F1), keyboard navigation, responsive sidebar | Settings, Welcome guide, Ctrl+K | Dark/light with five accents; sidebar becomes an icon rail below 1100 px |
+| Setup window, private environment, Linux menu entry | Launchers, `tools/install-linux-menu.sh`, `tools/build.py` | Requirements install once into a private venv; FFmpeg comes with it |
+
+## 2. Research: what similar programs get right and wrong
+
+**Music players** (MusicBee, foobar2000, Dopamine, AIMP, MediaMonkey; MajorGeeks and TechRadar round-ups):
+reviewers praise strong library organisation, easy tagging and fetched metadata (MusicBee, MediaMonkey), and a
+stylish, easy-to-navigate interface (Dopamine); foobar2000's deep configuration menus "may not suit everyone", and
+AIMP's default layouts "take some getting used to". Conversion is a selling point only for a few (AIMP's
+multi-threaded converter). → *Decisions:* a clean, conventional layout (tabs for Songs/Albums/Artists/Playlists) over
+deep configuration; conversion and cover tools built in; covers fetched only on request; a visible, editable queue.
+
+**Video converters** (HandBrake reviews on TechRadar, G2, VideoHelp): presets, a queue and batch conversion are
+praised, and being able to keep queuing while encoding; criticised for a steep learning curve and for not explaining
+encoding jargon, and for heavy CPU use. → *Decisions:* few profiles named by purpose ("AV1 · archive", "H.264 · most
+compatible") with a one-line explanation each; the quality slider says what a value means ("balanced", "small,
+visible softening"); a 20-second test encode estimates size and time before committing; GPU profiles appear only when
+a test encode proves they work; the queue never starts on its own and survives restarts.
+
+**Charting** (TradingView reviews): praised for a sleek, intuitive layout, multi-chart layouts and watchlists;
+criticised for paywalls on indicators/layouts and for overwhelming newcomers. → *Decisions:* everything free and
+local, layouts of 1–9 charts, a small set of useful overlays behind one *Overlays* menu, and a crosshair read-out;
+every chart names its source, and *Source details* says why a source failed.
+
+**Forecasting** (Metaculus, prediction-market UI write-ups): what works is scoring that rewards early, updated
+forecasts and a visible track record; the record "isn't visible by default" on Metaculus. → *Decisions:* the track
+record (Brier, log loss, gloom bias, calibration) is on the dashboard, re-forecasts are recorded as history, and a
+question counts once in the score.
+
+**Passphrase generators** (Bitwarden, KeePassXC, community threads): users ask for word-count and separator choices,
+and debate how entropy is shown. → *Decisions:* word count, separator, capitals and digit options; entropy is shown
+for the *method*, with a note that re-rolling parts lowers it; crack time assumes a stated attacker speed.
+
+**Typing tutors** (keybr, Monkeytype): keybr's adaptive unlocking and per-key statistics are its strength; its
+weaknesses are non-dictionary practice words, no capitals/punctuation and no finger-placement teaching. →
+*Decisions:* adaptive lessons use real words from unlocked letters where possible; Sentences mode covers capitals and
+punctuation; an on-screen keyboard shows which finger to use.
+
+## 3. Interface principles
+
+- One window, a quiet sidebar grouped as Media / Insight / Tools, a large page title with a one-line description,
+  rounded cards, segmented controls, thin scrollbars, sentence-case labels.
+- Ctrl+K command palette reaches every workspace and action; Ctrl+1…8 switch workspaces.
+- Background work never blocks the window; every failure says what happened and what to do.
+- Safety rules are visible in the interface copy: "Originals are never changed", "History, not live quotes".
+- Qt (PySide6) gives native file dialogs, high-DPI scaling and Wayland support on Fedora KDE, and the same look on
+  Windows 10.
+
+## Sources
+
+- [MajorGeeks: Best Audio Players for Windows](https://www.majorgeeks.com/content/page/best_audio_players_for_windows.html)
+- [TechRadar: The best free music player](https://www.techradar.com/news/the-best-free-music-player)
+- [TechRadar: HandBrake review](https://www.techradar.com/reviews/handbrake)
+- [G2: HandBrake reviews](https://www.g2.com/products/handbrake/reviews)
+- [StockAnalysis: TradingView review](https://stockanalysis.com/article/tradingview-review)
+- [Entropic Thoughts: First impressions of Metaculus](https://entropicthoughts.com/first-impressions-of-metaculus)
+- [gHacks: keybr typing tutor](https://www.ghacks.net/2010/09/26/increase-your-typing-speed-with-typing-games-and-tests/)
+- [Bitwarden passphrase generator](https://bitwarden.com/passphrase-generator/) and
+  [community request for separator options](https://community.bitwarden.com/t/support-random-word-separator-for-passphrases/10739)
