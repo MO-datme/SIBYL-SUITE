@@ -321,5 +321,21 @@ class Store(unittest.TestCase):
             self.assertEqual(json.loads(json.dumps(1)), 1)
 
 
+class Sculptures(unittest.TestCase):
+    def test_every_sculpture_renders_and_turns(self):
+        import math
+
+        from sibyl.home import sculpture as S
+        for sc in S.GALLERY:
+            sdf = sc.build()
+            front, _ = S.render_frame(sdf, 0.0)
+            side, _ = S.render_frame(sdf, math.pi / 2)
+            self.assertEqual(len(front), S.ROWS)
+            self.assertTrue(all(len(line) == S.COLS for line in front))
+            filled = sum(c != " " for line in front for c in line)
+            self.assertGreater(filled, S.ROWS * S.COLS * 0.12, sc.key)
+            self.assertNotEqual(front, side, sc.key)
+
+
 if __name__ == "__main__":
     unittest.main()

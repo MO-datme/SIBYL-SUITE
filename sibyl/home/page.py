@@ -12,6 +12,7 @@ from sibyl.core import ui
 from sibyl.core.store import Settings
 from sibyl.core.worker import run_async
 from sibyl.home import content
+from sibyl.home.sculpture import SculptureView
 from sibyl.home.widgets import Orrery, RuneStone, Sparkline, TarotCard, moon_phase
 from sibyl.shell import registry
 from sibyl.shell.base import WorkspaceBase
@@ -24,11 +25,12 @@ def daily_index(n: int, salt: str, day: date | None = None) -> int:
 
 class HomeWorkspace(WorkspaceBase):
     COMMANDS = [("Draw tarot cards", "draw_tarot"), ("Cast runes", "cast_runes"),
-                ("Say the word of the day", "speak"), ("Another Latin word", "next_word")]
+                ("Say the word of the day", "speak"), ("Another Latin word", "next_word"),
+                ("Next marble sculpture", "next_sculpture"), ("Pause or play the sculpture", "toggle_sculpture")]
 
     def __init__(self, shell=None):
         super().__init__(shell)
-        self.state = Settings("home", {"ecclesiastical": False, "draws": {}})
+        self.state = Settings("home", {"ecclesiastical": False, "draws": {}, "sculpture": 0, "sculpture_playing": True})
         self.page = ui.Page(self._greeting(), datetime.now().strftime("%A %d %B %Y"), scroll=True)
         self.setLayout(ui.vbox(self.page))
         self.page.header.add(ui.button("Customise", "settings", lambda: shell.open_workspace("settings"), flat=True))
@@ -37,11 +39,12 @@ class HomeWorkspace(WorkspaceBase):
         grid.setSpacing(16)
         grid.addWidget(self._word_card(), 0, 0, 1, 2)
         grid.addWidget(self._sky_card(), 0, 2)
-        grid.addWidget(self._tarot_card(), 1, 0, 1, 2)
-        grid.addWidget(self._rune_card(), 1, 2)
-        grid.addWidget(self._markets_card(), 2, 0)
-        grid.addWidget(self._forecast_card(), 2, 1)
-        grid.addWidget(self._saying_card(), 2, 2)
+        grid.addWidget(self._gallery_card(), 1, 0)
+        grid.addWidget(self._tarot_card(), 1, 1, 1, 2)
+        grid.addWidget(self._rune_card(), 2, 0)
+        grid.addWidget(self._markets_card(), 2, 1)
+        grid.addWidget(self._forecast_card(), 2, 2)
+        grid.addWidget(self._saying_card(), 3, 0, 1, 3)
         for c in range(3):
             grid.setColumnStretch(c, 1)
         self.page.add(grid)
@@ -114,6 +117,40 @@ class HomeWorkspace(WorkspaceBase):
         card = ui.Card("The sky today", "Planets at their mean positions around the sun, drifting forward in time.")
         card.add(Orrery())
         return card
+
+    # marble gallery ------------------------------------------------------
+    def _gallery_card(self):
+        card = ui.Card("Marble gallery")
+        self.sculpture = SculptureView()
+        self.sculpture.clicked.connect(self.toggle_sculpture)
+        self.sculpture_play = ui.icon_button("pause", "Pause or play the rotation", self.toggle_sculpture)
+        card.add_action(ui.icon_button("prev", "Previous sculpture", lambda: self.next_sculpture(-1)))
+        card.add_action(self.sculpture_play)
+        card.add_action(ui.icon_button("next", "Next sculpture", self.next_sculpture))
+        self.sculpture_caption = ui.label("", "Faint", wrap=True)
+        card.add(self.sculpture, self.sculpture_caption)
+        self.sculpture.set_sculpture(int(self.state.get("sculpture", 0) or 0))
+        self._set_sculpture_playing(bool(self.state.get("sculpture_playing", True)))
+        self._show_sculpture()
+        return card
+
+    def _show_sculpture(self):
+        s = self.sculpture.sculpture
+        self.sculpture_caption.setText(f"<b>{s.title}</b> · {s.note} Click to pause.")
+
+    def next_sculpture(self, delta: int = 1):
+        self.sculpture.step(delta)
+        self.state.set("sculpture", self.sculpture.index)
+        self._show_sculpture()
+
+    def _set_sculpture_playing(self, on: bool):
+        self.sculpture.set_playing(on)
+        self.sculpture_play.setIcon(ui.icon("pause" if on else "play"))
+
+    def toggle_sculpture(self):
+        on = not self.sculpture.playing
+        self._set_sculpture_playing(on)
+        self.state.set("sculpture_playing", on)
 
     # tarot -------------------------------------------------------------
     def _tarot_card(self):

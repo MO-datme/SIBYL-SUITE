@@ -11,7 +11,8 @@ orrery, the Latin word list and the sayings were written or drawn in code for th
 |---|---|---|
 | HOME: Latin word of the moment with IPA and recorded voices | Home › Word of the day | 60 hand-written entries, classical and Church IPA, example sentence; *Say it* uses the system's speech engine |
 | HOME: tarot, runes | Home › Three-card reading, Rune cast | Full 78-card deck and 24 Elder Futhark runes, drawn in code; today's draw is remembered |
-| HOME: ASCII statues, the train "transmission" scene | Home › The sky today | Replaced by an animated orrery with real mean planetary positions and the moon's phase |
+| HOME: rotating ASCII marble statues | Home › Marble gallery | Four original sculptures, ray-marched in real time with lighting and marble veining, rendered as text. Play/pause, next/previous, choice remembered |
+| HOME: the train "transmission" scene | Home › The sky today | Replaced by an animated orrery with real mean planetary positions and the moon's phase |
 | HOME: rotating watchlist chart | Home › Markets card | Sparklines and change for the first four watchlist markets |
 | OGGCULTIST: library, artists, albums, playlists | Music › Songs, Albums, Artists, Playlists | Plus smart playlists (most played, recently added), M3U import/export, drag-and-drop |
 | OGGCULTIST: shuffle, repeat off/all/album/one, previous through history, click-to-seek, hold to fast-forward | Music player | Same behaviour, plus an editable *Up next* queue and resume |
