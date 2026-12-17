@@ -321,20 +321,25 @@ class Store(unittest.TestCase):
             self.assertEqual(json.loads(json.dumps(1)), 1)
 
 
-class Sculptures(unittest.TestCase):
-    def test_every_sculpture_renders_and_turns(self):
-        import math
+class PlateVault(unittest.TestCase):
+    def test_archive_loads_and_every_plate_turns(self):
+        from sibyl.home.marble_archive import Statue
+        st = Statue()
+        self.assertFalse(st.fallback)
+        self.assertEqual(len(st.plates), 14)
+        for plate in range(len(st.plates)):
+            st.set_fit(plate, 120, 90)
+            cols, rows = st.dims(plate)
+            self.assertLessEqual(cols, 120)
+            self.assertLessEqual(rows, 90)
+            self.assertNotEqual(st.frame(plate, 0), st.frame(plate, 9), st.names[plate])
+            self.assertTrue(all(0 <= band <= 9 for *_, band in st.runs(plate, 0)))
 
-        from sibyl.home import sculpture as S
-        for sc in S.GALLERY:
-            sdf = sc.build()
-            front, _ = S.render_frame(sdf, 0.0)
-            side, _ = S.render_frame(sdf, math.pi / 2)
-            self.assertEqual(len(front), S.ROWS)
-            self.assertTrue(all(len(line) == S.COLS for line in front))
-            filled = sum(c != " " for line in front for c in line)
-            self.assertGreater(filled, S.ROWS * S.COLS * 0.12, sc.key)
-            self.assertNotEqual(front, side, sc.key)
+    def test_raycast_fallback_renders(self):
+        from sibyl.home import marble_raycast as rc
+        art = rc.render("DISCOBOLUS", 0)
+        self.assertEqual(len(art.split("\n")), rc.H)
+        self.assertTrue(art.strip())
 
 
 if __name__ == "__main__":
