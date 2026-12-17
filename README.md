@@ -29,6 +29,10 @@ Seven workspaces in one window, no account, no telemetry:
 1. Extract the ZIP, then in a terminal in that folder run `./start-sibyl-linux.sh` (or double-click it and choose *Run*).
    - Fedora already has everything it needs (`python3` with `venv`). The first start creates `~/.local/share/SibylSuite/venv`.
    - Ubuntu/Mint only: `sudo apt install python3-venv` first.
+   - Double-clicked the first time, it opens a Konsole window that shows the one-off setup (about 250 MB of
+     downloads, a few minutes); the app window opens when it is done. Later starts open the app directly.
+   - If the app does not appear, run `./start-sibyl-linux.sh` from Konsole to see why, or read
+     `~/.local/share/SibylSuite/launcher-log.txt`. Errors also appear in a dialog.
 2. Optional: `tools/install-linux-menu.sh` adds Sibyl Suite to the KDE application menu (`--remove` takes it out).
 
 ### FFmpeg (for conversion only)

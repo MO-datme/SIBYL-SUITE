@@ -1,5 +1,6 @@
 # Sibyl Suite runtime requirements (installed into a private environment by the launchers)
-PySide6>=6.6
+PySide6-Essentials>=6.6
+PySide6-Addons>=6.6
 mutagen>=1.47
 keyring>=24
 imageio-ffmpeg>=0.5
