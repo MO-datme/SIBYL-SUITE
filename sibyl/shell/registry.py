@@ -27,6 +27,8 @@ WORKSPACES = (
               "Price history for crypto, currencies and stocks, with signals, source details and CSV."),
     Workspace("forecast", "Forecast", "cloud", "Insight", "sibyl.forecast.page", "ForecastWorkspace",
               "Turn the news into scored forecasts with a model running on your own computer."),
+    Workspace("orrery", "Orrery", "orbit", "Insight", "sibyl.orrery.page", "OrreryWorkspace",
+              "The Sun, Moon and planets where they stand now, with the day's sky read from them."),
     Workspace("keys", "Passphrase", "key", "Tools", "sibyl.keys.page", "KeysWorkspace",
               "Memorable passphrases and strong passwords from your system's secure random source."),
     Workspace("typing", "Typing", "keyboard", "Tools", "sibyl.typing_trainer.page", "TypingWorkspace",

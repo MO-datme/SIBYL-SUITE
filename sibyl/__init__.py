@@ -1,5 +1,5 @@
 """Sibyl Suite: a local-first desktop suite for Windows and Linux."""
 APP_NAME = "Sibyl Suite"
 APP_ID = "SibylSuite"
-VERSION = "1.0.6"
+VERSION = "1.0.8"
 ORG = "Sibyl"
