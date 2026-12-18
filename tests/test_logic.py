@@ -352,6 +352,19 @@ class Store(unittest.TestCase):
 
 
 class PlateVault(unittest.TestCase):
+    def test_inks_are_purple_blue_and_brighten_by_band(self):
+        from PySide6.QtGui import QColor
+
+        from sibyl.home.marble_archive import INKS_DARK, INKS_LIGHT
+        for ramp in (INKS_DARK, INKS_LIGHT):
+            self.assertEqual(len(ramp), 10)
+            light = [QColor(c).lightness() for c in ramp]
+            self.assertEqual(light, sorted(light))
+            for c in ramp:
+                q = QColor(c)
+                self.assertTrue(q.blue() > q.red() > q.green() or q.blue() > q.green(), c)
+                self.assertTrue(230 <= q.hslHue() <= 260, c)
+
     def test_archive_loads_and_every_plate_turns(self):
         from sibyl.home.marble_archive import Statue
         st = Statue()

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.6 — 18 December 2026
+- Home: the Plate Vault statues are drawn in a light purple-blue that matches the suite's colours, instead of the
+  original limestone, which read as a faint yellow. Light mode uses a deeper shade of the same ramp so the statue
+  stays visible on a white card.
+
 ## 1.0.5 — 18 December 2026
 Combines the tarot and rune art, Markets data sources, one-click converters and 1.0.4.
 

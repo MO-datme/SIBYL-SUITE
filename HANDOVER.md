@@ -19,7 +19,7 @@ It has eight workspaces in one window:
 | Typing | `sibyl/typing_trainer` | Adaptive lessons, Word Sprint, Keyfall, Sentence Lab, progress history |
 | Settings | `sibyl/shell/settings_page.py` | Theme (dark/light plus 5 accents), FFmpeg status and install, data folders, shortcuts, about |
 
-Version: see `sibyl/__init__.py` (1.0.5 at the time of writing).
+Version: see `sibyl/__init__.py` (1.0.6 at the time of writing).
 
 ## 2. Ground rules from the owner (keep to these)
 
