@@ -136,7 +136,7 @@ class MusicFiles(unittest.TestCase):
         from sibyl.music.convert import make_plan
         with tempfile.TemporaryDirectory() as d:
             with self.assertRaises(ValueError):
-                make_plan(Path(d), Path(d) / "out", "opus")
+                make_plan(Path(d), Path(d) / "out")
 
     def test_m3u_round_trip(self):
         from sibyl.music.playlists import Playlists
@@ -164,10 +164,35 @@ class VideoNames(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             src = Path(d) / "clip.mkv"
             src.write_bytes(b"x")
-            out = output_path(str(src), "", "mkv", "AV1", False)
+            out = output_path(str(src), "", False)
             self.assertNotEqual(out, src)
             out.write_bytes(b"y")
-            self.assertNotEqual(output_path(str(src), "", "mkv", "AV1", False), out)
+            self.assertNotEqual(output_path(str(src), "", False), out)
+
+    def test_one_fixed_recipe(self):
+        from sibyl.video import jobs
+        from sibyl.video.probe import MediaInfo, Stream
+
+        def info(w, h, *channels, subs=()):
+            st = [Stream(0, "video", "h264", width=w, height=h, fps=23.976)]
+            st += [Stream(i + 1, "audio", "dts", channels=c) for i, c in enumerate(channels)]
+            st += [Stream(9, "subtitle", c) for c in subs]
+            return MediaInfo("/x/a.mp4", streams=st)
+
+        self.assertEqual(jobs.scale_filter(info(3840, 2160)), "scale=-2:720:flags=lanczos")
+        self.assertEqual(jobs.scale_filter(info(1080, 1920)), "scale=720:-2:flags=lanczos")  # portrait phone video
+        self.assertIsNone(jobs.scale_filter(info(1280, 720)))   # never upscaled
+        self.assertIsNone(jobs.scale_filter(info(640, 480)))
+        cmd = jobs.build_command("ffmpeg", jobs.Job("/x/a.mp4", "/y/a.mkv"), info(1920, 1080, 2, 8, 1,
+                                                                                    subs=("mov_text",)), "/y/p.mkv")
+        s = " ".join(cmd)
+        self.assertIn("-c:v libsvtav1 -crf 30 -preset 5 -pix_fmt yuv420p10le -g 240", s)
+        self.assertIn("-b:a:0 128k", s)
+        self.assertIn("-ac:a:1 6 -b:a:1 192k -mapping_family:a:1 1", s)  # 7.1 becomes 5.1
+        self.assertIn("-b:a:2 64k", s)
+        self.assertIn("-c:s:0 srt", s)
+        self.assertNotIn("-c:a copy", s)
+        self.assertTrue(cmd[-1].endswith(".mkv"))
 
     def test_subtitles(self):
         from sibyl.video.subtitles import SubtitleTrack

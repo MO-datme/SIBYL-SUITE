@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+- One-click converters, tuned for the smallest files at decent quality. The format, quality, speed, audio and
+  container menus are gone.
+  - Video › Convert always makes AV1 (SVT-AV1, CRF 30, preset 5, 10-bit) in MKV. Anything bigger than 720p
+    (measured on the short side, so portrait phone videos too) is scaled down; smaller videos are never upscaled.
+    Every audio track is re-encoded to Opus (64 kb/s mono, 128 kb/s stereo, 192 kb/s 5.1; 7.1 becomes 5.1) instead
+    of copying large DTS/TrueHD tracks. All subtitles and attachments are kept; MP4 text subtitles become SRT.
+    If the result is not at least 5% smaller than the source, it is thrown away and the original kept.
+    The H.264, HEVC and GPU profiles were removed: they make bigger files.
+  - Music › Convert always makes Opus at 96 kb/s VBR (48 kb/s for mono; surround is downmixed to stereo).
+    Embedded covers are re-saved as JPEG at most 600 px (they were copied full size, up to 16 MB per track).
+    If the Opus file would not be at least 10% smaller, the original is copied instead.
+  - Videos already queued by an older version run with the new recipe.
+
 ## 1.0.3 — 17 December 2026
 - Linux launcher: when double-clicked with setup still to do, it reopens itself in Konsole (or another terminal)
   so the first-run install is visible, and starts the app when done; startup errors are logged and shown in a

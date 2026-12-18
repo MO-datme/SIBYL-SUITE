@@ -15,76 +15,57 @@ from sibyl.core import paths, tools
 from sibyl.core.store import load_json, save_json
 from sibyl.video.probe import MediaInfo, probe
 
-# name, encoder, family, quality flag and range/default, extra args, label for the quality slider
-PROFILES = {
-    "av1": {"label": "AV1 · archive (SVT-AV1, 10-bit)", "encoder": "libsvtav1", "codec": "AV1",
-            "q": ("-crf", 18, 45, 28), "args": ["-preset", "{preset}", "-pix_fmt", "yuv420p10le",
-                                                "-svtav1-params", "tune=0"], "presets": ["4", "5", "6", "8", "10"],
-            "preset": "5", "note": "Smallest files at a given quality. Slow on older CPUs; plays on most devices "
-                                   "from 2020 onward."},
-    "hevc": {"label": "HEVC / H.265 (x265, 10-bit)", "encoder": "libx265", "codec": "HEVC",
-             "q": ("-crf", 16, 32, 22), "args": ["-preset", "{preset}", "-pix_fmt", "yuv420p10le", "-x265-params",
-                                                 "log-level=error"],
-             "presets": ["slower", "slow", "medium", "fast", "faster"], "preset": "medium",
-             "note": "Good compression and wide hardware support (TVs, phones)."},
-    "h264": {"label": "H.264 · most compatible (x264)", "encoder": "libx264", "codec": "H.264",
-             "q": ("-crf", 14, 30, 20), "args": ["-preset", "{preset}", "-pix_fmt", "yuv420p"],
-             "presets": ["slower", "slow", "medium", "fast", "veryfast"], "preset": "slow",
-             "note": "Plays everywhere. Larger files than HEVC or AV1."},
-    "hevc_nvenc": {"label": "HEVC · NVIDIA GPU (fast)", "encoder": "hevc_nvenc", "codec": "HEVC",
-                   "q": ("-cq", 18, 36, 26), "args": ["-preset", "{preset}", "-rc", "vbr", "-b:v", "0"],
-                   "presets": ["p7", "p6", "p5", "p4"], "preset": "p6", "gpu": True,
-                   "note": "Hardware encoding: very fast, slightly larger files than x265."},
-    "av1_nvenc": {"label": "AV1 · NVIDIA GPU (RTX 40 and newer)", "encoder": "av1_nvenc", "codec": "AV1",
-                  "q": ("-cq", 18, 45, 30), "args": ["-preset", "{preset}", "-rc", "vbr", "-b:v", "0"],
-                  "presets": ["p7", "p6", "p5"], "preset": "p6", "gpu": True, "note": "Hardware AV1."},
-    "hevc_qsv": {"label": "HEVC · Intel GPU (Quick Sync)", "encoder": "hevc_qsv", "codec": "HEVC",
-                 "q": ("-global_quality", 18, 36, 25), "args": ["-preset", "{preset}"],
-                 "presets": ["veryslow", "slow", "medium", "fast"], "preset": "slow", "gpu": True,
-                 "note": "Hardware encoding on Intel graphics."},
-    "hevc_amf": {"label": "HEVC · AMD GPU (Windows)", "encoder": "hevc_amf", "codec": "HEVC",
-                 "q": ("-qp_i", 18, 36, 24), "args": ["-quality", "{preset}", "-rc", "cqp"],
-                 "presets": ["quality", "balanced", "speed"], "preset": "quality", "gpu": True,
-                 "note": "Hardware encoding on AMD graphics under Windows."},
-    "hevc_vaapi": {"label": "HEVC · VA-API GPU (Linux)", "encoder": "hevc_vaapi", "codec": "HEVC",
-                   "q": ("-qp", 18, 36, 25), "args": [], "presets": ["default"], "preset": "default", "gpu": True,
-                   "vaapi": True, "note": "Hardware encoding through VA-API on Linux (AMD and Intel)."},
-}
-AUDIO_MODES = {"copy": "Keep original audio", "opus": "Opus 96 kb/s per channel", "aac": "AAC 192 kb/s (stereo)"}
-CONTAINERS = {"mkv": "MKV (keeps everything)", "mp4": "MP4 (most compatible)"}
+# One fixed recipe, chosen for small files at decent quality (see docs/DESIGN.md, "Converters"):
+# AV1 (SVT-AV1) at CRF 30, preset 5, 10-bit, scaled so the short side is at most 720 px, with every audio track
+# re-encoded to Opus, in MKV. The owner asked for one format and no choices; file size first, quality second.
+ENCODER = "libsvtav1"
+CODEC = "AV1"
+CONTAINER = "mkv"
+CRF = 30
+PRESET = "5"
+MAX_SHORT_SIDE = 720       # 1080p and 4K sources come out as 720p; smaller sources are never upscaled
+KEYFRAME_SECONDS = 10
+OPUS_KBPS = {1: 64, 2: 128, 6: 192}  # mono, stereo, 5.1; anything above 5.1 is downmixed to 5.1
+KEEP_IF_SAVING_UNDER = 0.05  # an output not at least 5% smaller than the source is thrown away
+TEXT_SUBS_FOR_MKV = {"mov_text": "srt"}  # MP4's subtitle format can't go into MKV as it is
 
 LOG_DIR = paths.folder("state", "video_logs")
 QUEUE_FILE = paths.folder("state") / "video_queue.json"
 
 
-def available_profiles() -> dict:
-    enc = tools.encoders()
-    return {k: v for k, v in PROFILES.items() if v["encoder"] in enc}
+def encoder_available() -> bool:
+    return ENCODER in tools.encoders() and "libopus" in tools.encoders()
 
 
-_gpu_ok: dict[str, bool] = {}
+def recipe_text() -> str:
+    return (f"AV1 · {MAX_SHORT_SIDE}p at most · Opus audio · MKV. Smallest files at a decent quality; every audio "
+            "track and subtitle is kept. Outputs that would not be smaller are thrown away and the original kept.")
 
 
-def gpu_works(key: str) -> bool:
-    """A one-second test encode: listing an encoder does not mean the hardware is there."""
-    if key in _gpu_ok:
-        return _gpu_ok[key]
-    spec = PROFILES[key]
-    ff = tools.ffmpeg_path()
-    ok = False
-    if ff:
-        cmd = [ff, "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=30",
-               "-t", "1"]
-        if spec.get("vaapi"):
-            cmd = [ff, "-hide_banner", "-loglevel", "error", "-vaapi_device", "/dev/dri/renderD128", "-f", "lavfi",
-                   "-i", "testsrc2=size=640x360:rate=30", "-t", "1", "-vf", "format=nv12,hwupload"]
-        cmd += ["-c:v", spec["encoder"], "-f", "null", "-"]
-        try:
-            ok = subprocess.run(cmd, capture_output=True, timeout=30, **tools.no_window()).returncode == 0
-        except (OSError, subprocess.SubprocessError):
-            ok = False
-    _gpu_ok[key] = ok
-    return ok
+def scale_filter(info: MediaInfo) -> str | None:
+    """Shrink so the short side is at most MAX_SHORT_SIDE (portrait phone videos too); never upscale."""
+    v = info.video
+    if not v or not v.width or not v.height or min(v.width, v.height) <= MAX_SHORT_SIDE:
+        return None
+    if v.width >= v.height:
+        return f"scale=-2:{MAX_SHORT_SIDE}:flags=lanczos"
+    return f"scale={MAX_SHORT_SIDE}:-2:flags=lanczos"
+
+
+def audio_args(info: MediaInfo) -> list[str]:
+    args = ["-c:a", "libopus", "-vbr", "on"]
+    for i, a in enumerate(info.audio):
+        ch = a.channels or 2
+        if ch > 6:
+            ch = 6
+            args += [f"-ac:a:{i}", "6"]
+        elif ch in (3, 4, 5):
+            ch = 2
+            args += [f"-ac:a:{i}", "2"]
+        args += [f"-b:a:{i}", f"{OPUS_KBPS[ch]}k"]
+        if ch > 2:
+            args += [f"-mapping_family:a:{i}", "1"]
+    return args
 
 
 # ------------------------------------------------------------------ names
@@ -117,7 +98,7 @@ def tidy_name(stem: str) -> str:
     return _clean(stem) or stem
 
 
-def output_path(src: str, out_dir: str, container: str, codec: str, tidy: bool) -> Path:
+def output_path(src: str, out_dir: str, tidy: bool, container: str = CONTAINER, codec: str = CODEC) -> Path:
     s = Path(src)
     stem = tidy_name(s.stem) if tidy else s.stem
     folder = Path(out_dir) if out_dir else s.parent
@@ -133,11 +114,11 @@ def output_path(src: str, out_dir: str, container: str, codec: str, tidy: bool) 
 class Job:
     src: str
     dst: str
-    profile: str
-    quality: int
-    preset: str
-    audio: str = "copy"
-    container: str = "mkv"
+    profile: str = "av1"           # kept so queues saved by older versions still load
+    quality: int = CRF
+    preset: str = PRESET
+    audio: str = "opus"
+    container: str = CONTAINER
     id: str = field(default_factory=lambda: uuid.uuid4().hex[:10])
     status: str = "waiting"        # waiting, running, done, failed, cancelled
     progress: float = 0.0
@@ -165,40 +146,24 @@ class Job:
 
 def build_command(ff: str, job: Job, info: MediaInfo, partial: str, start: float | None = None,
                   length: float | None = None) -> list[str]:
-    spec = PROFILES[job.profile]
     cmd = [ff, "-hide_banner", "-nostdin", "-y", "-progress", "pipe:1", "-nostats"]
-    if spec.get("vaapi"):
-        cmd += ["-vaapi_device", "/dev/dri/renderD128"]
     if start is not None:
         cmd += ["-ss", f"{start:.2f}"]
     cmd += ["-i", job.src]
     if length is not None:
         cmd += ["-t", f"{length:.2f}"]
-    cmd += ["-map", "0:v:0", "-map", "0:a?", "-map_metadata", "0", "-map_chapters", "0"]
-    if job.container == "mkv":
-        cmd += ["-map", "0:s?", "-c:s", "copy"]
-    else:
-        text_subs = [s for s in info.subtitles if s.codec in ("subrip", "ass", "ssa", "mov_text", "webvtt")]
-        if text_subs:
-            cmd += ["-map", "0:s?", "-c:s", "mov_text"]
-    if spec.get("vaapi"):
-        cmd += ["-vf", "format=nv12|vaapi,hwupload"]
-    flag = spec["q"][0]
-    cmd += ["-c:v", spec["encoder"], flag, str(job.quality)]
-    cmd += [a.replace("{preset}", job.preset) for a in spec["args"]]
-    if job.profile == "hevc_amf":
-        cmd += ["-qp_p", str(job.quality)]
-    if job.audio == "copy":
-        cmd += ["-c:a", "copy"] if job.container == "mkv" else ["-c:a", "aac", "-b:a", "192k"]
-    elif job.audio == "opus" and job.container == "mkv":
-        cmd += ["-c:a", "libopus", "-b:a", "96k", "-ac", "2"] if not info.audio or info.audio[0].channels <= 2 else \
-            ["-c:a", "libopus", "-b:a", f"{96 * min(info.audio[0].channels, 8)}k", "-mapping_family", "1"]
-    else:
-        cmd += ["-c:a", "aac", "-b:a", "192k", "-ac", "2"]
-    if job.container == "mp4":
-        cmd += ["-movflags", "+faststart"]
-        if spec["codec"] == "HEVC":
-            cmd += ["-tag:v", "hvc1"]
+    cmd += ["-map", "0:v:0", "-map", "0:a?", "-map", "0:s?", "-map", "0:t?", "-map_metadata", "0",
+            "-map_chapters", "0", "-c:s", "copy", "-c:t", "copy"]
+    for i, s in enumerate(info.subtitles):
+        if s.codec in TEXT_SUBS_FOR_MKV:
+            cmd += [f"-c:s:{i}", TEXT_SUBS_FOR_MKV[s.codec]]
+    vf = scale_filter(info)
+    if vf:
+        cmd += ["-vf", vf]
+    fps = info.video.fps if info.video and info.video.fps else 25.0
+    cmd += ["-c:v", ENCODER, "-crf", str(CRF), "-preset", PRESET, "-pix_fmt", "yuv420p10le",
+            "-g", str(min(300, max(1, round(fps * KEYFRAME_SECONDS)))), "-svtav1-params", "tune=0"]
+    cmd += audio_args(info)
     cmd += [partial]
     return cmd
 
@@ -227,6 +192,10 @@ class QueueRunner:
                 continue
             if j.status == "running":  # interrupted by a crash or a forced close
                 j.status, j.message, j.progress = "waiting", "Interrupted last time; press Start to run it again", 0
+            if j.status == "waiting" and (j.profile != "av1" or j.container != CONTAINER):
+                # queued by an older version with other formats: it now runs with the one fixed recipe
+                j.profile, j.quality, j.preset, j.audio, j.container = "av1", CRF, PRESET, "opus", CONTAINER
+                j.dst = str(Path(j.dst).with_suffix("." + CONTAINER))
             self.jobs.append(j)
 
     def save(self) -> None:
@@ -343,6 +312,14 @@ class QueueRunner:
                     raise RuntimeError(f"Length check failed: output {out.duration:.1f}s, source {info.duration:.1f}s")
                 if len(out.audio) < len(info.audio):
                     raise RuntimeError("Some audio tracks are missing from the output.")
+                out_size = os.path.getsize(partial)
+                if info.size and out_size > info.size * (1 - KEEP_IF_SAVING_UNDER):
+                    job.out_size = 0
+                    job.status, job.progress, job.eta = "done", 1.0, 0
+                    job.message = (f"Original kept: the AV1 copy was not smaller ({tools.human_size(out_size)} vs "
+                                   f"{tools.human_size(info.size)})")
+                    log.write("\nNot smaller than the source; output discarded and original kept.\n")
+                    return
                 if dst.exists():
                     raise FileExistsError("A file with the output name appeared during conversion; not replaced.")
                 os.replace(partial, dst)
