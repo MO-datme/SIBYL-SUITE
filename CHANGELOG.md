@@ -10,7 +10,7 @@
     If the result is not at least 5% smaller than the source, it is thrown away and the original kept.
     The H.264, HEVC and GPU profiles were removed: they make bigger files.
   - Music › Convert always makes Opus at 96 kb/s VBR (48 kb/s for mono; surround is downmixed to stereo).
-    Embedded covers are re-saved as JPEG at most 600 px (they were copied full size, up to 16 MB per track).
+    Embedded covers are re-saved as JPEG at most 400 px (they were copied full size, up to 16 MB per track).
     If the Opus file would not be at least 10% smaller, the original is copied instead.
   - Videos already queued by an older version run with the new recipe.
 

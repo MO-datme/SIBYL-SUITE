@@ -345,7 +345,7 @@ class MusicWorkspace(WorkspaceBase):
     def _convert_tab(self):
         w = QWidget()
         card = ui.Card("Convert a folder", f"Makes a smaller copy of your music as Opus ({STEREO_KBPS} kb/s), with "
-                                           "covers shrunk to 600 px. Files that would not get smaller are copied "
+                                           "covers shrunk to 400 px. Files that would not get smaller are copied "
                                            "as they are. Sources are only read; existing outputs are skipped, never "
                                            "overwritten.")
         self.cv_src = QLineEdit(self.prefs.get("convert_src"))

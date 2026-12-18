@@ -19,7 +19,7 @@ from sibyl.music.library import AUDIO_EXT, embedded_art, folder_art, read_tags
 OUT_EXT = ".opus"
 ENCODER = "libopus"
 STEREO_KBPS, MONO_KBPS = 96, 48
-COVER_MAX_PX = 600         # embedded covers are re-saved as JPEG no larger than this
+COVER_MAX_PX = 400         # embedded covers are re-saved as JPEG no larger than this
 KEEP_IF_SAVING_UNDER = 0.10  # if the Opus copy is not at least 10% smaller, copy the original instead
 
 
@@ -43,7 +43,7 @@ def shrink_cover(ff: str, data: bytes) -> bytes:
     try:
         r = subprocess.run([ff, "-hide_banner", "-loglevel", "error", "-i", "pipe:0", "-frames:v", "1", "-vf",
                             f"scale={COVER_MAX_PX}:{COVER_MAX_PX}:force_original_aspect_ratio=decrease:flags=lanczos,"
-                            "format=yuvj420p", "-q:v", "3", "-f", "mjpeg", "pipe:1"],
+                            "format=yuvj420p", "-q:v", "5", "-f", "mjpeg", "pipe:1"],
                            input=data, capture_output=True, timeout=60, **tools.no_window())
     except (OSError, subprocess.SubprocessError):
         return data

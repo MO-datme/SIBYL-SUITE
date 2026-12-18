@@ -16,7 +16,7 @@ orrery, the Latin word list and the sayings were written or drawn in code for th
 | HOME: rotating watchlist chart | Home › Markets card | Sparklines and change for the first four watchlist markets |
 | OGGCULTIST: library, artists, albums, playlists | Music › Songs, Albums, Artists, Playlists | Plus smart playlists (most played, recently added), M3U import/export, drag-and-drop |
 | OGGCULTIST: shuffle, repeat off/all/album/one, previous through history, click-to-seek, hold to fast-forward | Music player | Same behaviour, plus an editable *Up next* queue and resume |
-| OGGCULTIST: FLAC→Opus converter, safe publishing, never overwrite | Music › Convert | One click: Opus 96 kb/s, covers shrunk to 600 px, originals copied when Opus would not be smaller; `.partial` then rename; length check; existing outputs skipped |
+| OGGCULTIST: FLAC→Opus converter, safe publishing, never overwrite | Music › Convert | One click: Opus 96 kb/s, covers shrunk to 400 px, originals copied when Opus would not be smaller; `.partial` then rename; length check; existing outputs skipped |
 | OGGCULTIST: album-art editor (colour, three lines, text colour) | Music › Cover designer | Four styles; saves `cover.jpg` beside the album instead of rewriting audio files; designs are used by the converter |
 | OGGCULTIST: album lookups | Music › Find cover online | MusicBrainz + Cover Art Archive, only on request |
 | EIDOLITH: player (12 fps preview) | Video › Player | A real hardware-accelerated player via Qt Multimedia, with tracks, subtitles, speed, A–B, screenshots, frame step, resume |
