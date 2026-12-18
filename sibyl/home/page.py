@@ -7,7 +7,7 @@ import secrets
 import time
 from datetime import date, datetime
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QSize, Qt, QTimer
 from PySide6.QtWidgets import QGridLayout, QSizePolicy
 
 from sibyl.core import ui
@@ -41,6 +41,14 @@ def _hold_height(label, text: str, lines: int) -> None:
     label.setMinimumHeight(need)
 
 
+class _DeskVault(PlateVault):
+    """The Plate Vault sized for the desk band: it asks for less height than its own 520 px so the band stays compact,
+    then grows to fill whatever height the markets, forecast and jump-to cards beside it take."""
+
+    def sizeHint(self):
+        return QSize(300, 380)
+
+
 class HomeWorkspace(WorkspaceBase):
     COMMANDS = [("Draw tarot cards", "draw_tarot"), ("Cast runes", "cast_runes"),
                 ("Say the word of the day", "speak"), ("Another Latin word", "next_word"),
@@ -53,17 +61,24 @@ class HomeWorkspace(WorkspaceBase):
         self.setLayout(ui.vbox(self.page))
         self.page.header.add(ui.button("Customise", "settings", lambda: shell.open_workspace("settings"), flat=True))
 
+        # Three equal columns in three labelled bands, each with the wide content on the left and the picture on the
+        # right: Today (word, saying | sky), Readings (tarot | runes), Your desk (markets, forecast, jump to | statues).
         grid = QGridLayout()
-        grid.setSpacing(16)
-        grid.addWidget(self._word_card(), 0, 0, 1, 2)
-        grid.addWidget(self._sky_card(), 0, 2)
-        grid.addWidget(self._gallery_card(), 1, 0, 2, 1)
-        grid.addWidget(self._tarot_card(), 1, 1, 1, 2)
-        grid.addWidget(self._markets_card(), 2, 1)
-        grid.addWidget(self._forecast_card(), 2, 2)
-        grid.addWidget(self._rune_card(), 3, 0)
-        grid.addWidget(self._saying_card(), 3, 1)
-        grid.addWidget(self._launch_card(), 3, 2)
+        grid.setHorizontalSpacing(16)
+        grid.setVerticalSpacing(16)
+        self.sections = []
+        grid.addWidget(self._section("Today"), 0, 0, 1, 3)
+        grid.addWidget(self._word_card(), 1, 0, 1, 2)
+        grid.addWidget(self._saying_card(), 2, 0, 1, 2)
+        grid.addWidget(self._sky_card(), 1, 2, 2, 1)
+        grid.addWidget(self._section("Readings"), 3, 0, 1, 3)
+        grid.addWidget(self._tarot_card(), 4, 0, 1, 2)
+        grid.addWidget(self._rune_card(), 4, 2)
+        grid.addWidget(self._section("Your desk"), 5, 0, 1, 3)
+        grid.addWidget(self._markets_card(), 6, 0)
+        grid.addWidget(self._forecast_card(), 6, 1)
+        grid.addWidget(self._launch_card(), 7, 0, 1, 2)
+        grid.addWidget(self._gallery_card(), 6, 2, 2, 1)
         for c in range(3):
             grid.setColumnStretch(c, 1)
         self.page.add(grid)
@@ -71,6 +86,12 @@ class HomeWorkspace(WorkspaceBase):
         self.clock = QTimer(self, interval=60_000, timeout=self._tick)
         self.clock.start()
         self._restore_draws()
+
+    def _section(self, title: str):
+        """A small capitalised band heading, like the sidebar's groups, so the page reads in three parts."""
+        lab = ui.label(title.upper(), "BandTitle")
+        self.sections.append(title)
+        return lab
 
     def _greeting(self) -> str:
         h = datetime.now().hour
@@ -95,7 +116,10 @@ class HomeWorkspace(WorkspaceBase):
         self.pron.changed.connect(lambda v: (self.state.set("ecclesiastical", v == "church"), self._show_word()))
         speak = ui.button("Say it", "speak", self.speak, tip="Uses your system's text-to-speech voice")
         another = ui.button("Another word", "refresh", self.next_word, flat=True)
-        card.add(ui.hbox(self.word, self.word_pos, "stretch"), self.ipa, self.meaning, self.example,
+        self.word_pos.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+        # Word, sound, meaning, then the controls pinned to the bottom so the card never shows gaps between lines.
+        card.add(ui.hbox(self.word, self.word_pos, "stretch"), self.ipa,
+                 ui.vbox(self.meaning, self.example, spacing=2, margins=(0, 6, 0, 8)), "stretch",
                  ui.hbox(self.pron, speak, "stretch", another))
         self._show_word()
         return card
@@ -156,7 +180,7 @@ class HomeWorkspace(WorkspaceBase):
     # plate vault: the original's rotating ASCII marble statues ----------
     def _gallery_card(self):
         card = ui.Card("Plate vault")
-        self.sculpture = PlateVault()
+        self.sculpture = _DeskVault()
         self.sculpture.clicked.connect(self.toggle_sculpture)
         self.sculpture.changed.connect(self._show_sculpture)
         self.sculpture_count = ui.label("", "Faint")
@@ -409,18 +433,13 @@ class HomeWorkspace(WorkspaceBase):
     # saying --------------------------------------------------------------
     def _saying_card(self):
         latin, english, who = content.SAYINGS[daily_index(len(content.SAYINGS), "saying")]
-        card = ui.Card("Saying")
+        card = ui.Card("Saying of the day")
         mark = ui.label("\u201C", "QuoteMark")
         mark.setAlignment(Qt.AlignHCenter | Qt.AlignTop)
-        mark.setFixedHeight(44)  # the glyph sits high in its em box; trim the empty lower half
+        mark.setFixedSize(44, 52)  # the glyph sits high in its em box; trim the empty lower half
         text = ui.label(f"<i>{latin}</i>", "Quote", wrap=True)
-        meaning = ui.label(english, "Muted", wrap=True)
-        source = ui.label(f"— {who}", "Faint")
-        for lab in (text, meaning, source):
-            lab.setAlignment(Qt.AlignHCenter)
-        card.add("stretch", mark, text, meaning, source, "stretch")
-        moon = sky_core.compute_sky(time.time() * 1000).bodies["moon"]
-        card.add(ui.label(f"Moon: {moon['phase'].lower()}, {moon['illumination'] * 100:.0f}% lit", "Faint"))
+        meaning = ui.label(f"{english}  <span style='opacity:.7'>— {html.escape(who)}</span>", "Muted", wrap=True)
+        card.add(ui.hbox(mark, ui.vbox(text, meaning, spacing=4), spacing=10))
         return card
 
     def _launch_card(self):
@@ -428,12 +447,12 @@ class HomeWorkspace(WorkspaceBase):
         tiles.setSpacing(8)
         for i, ws in enumerate(registry.WORKSPACES[1:-1]):
             b = ui.button(f"  {ws.title}", ws.icon, lambda k=ws.key: self.shell.open_workspace(k))
-            b.setMinimumHeight(44)
-            b.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+            b.setMinimumHeight(40)
+            b.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
             b.setToolTip(ws.blurb)
-            tiles.addWidget(b, i // 2, i % 2)
+            tiles.addWidget(b, i // 4, i % 4)
         card = ui.Card("Jump to")
-        card.add(tiles)
+        card.add(tiles, "stretch")
         return card
 
     def activated(self):

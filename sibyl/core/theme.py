@@ -146,6 +146,7 @@ QToolTip {{ background: {t.surface2}; color: {t.text}; border: 1px solid {t.bord
 /* Page chrome */
 #PageTitle {{ font-size: 20pt; font-weight: 700; }}
 #PageSubtitle {{ color: {t.muted}; font-size: 10pt; }}
+#BandTitle {{ color: {t.faint}; font-size: 8.5pt; font-weight: 650; letter-spacing: 1.5px; padding: 6px 2px 0 2px; }}
 #SectionTitle {{ font-size: 11.5pt; font-weight: 650; }}
 #Muted {{ color: {t.muted}; }}
 #Faint {{ color: {t.faint}; font-size: 9pt; }}
