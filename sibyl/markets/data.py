@@ -9,6 +9,7 @@ import json
 import os
 import threading
 import time
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 import urllib.parse
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timedelta, timezone
@@ -123,7 +124,8 @@ class Series:
     @property
     def headline(self) -> str:
         if self.bars:
-            return {"stale": "Stale", "cached": "Cached", "unverified": "Date unverified"}.get(self.status, "")
+            return {"stale": "Stale", "cached": "Cached", "unverified": "Date unverified",
+                    "disputed": "Sources disagree"}.get(self.status, "")
         return ERROR_TEXT.get(self.status, "No data")
 
 
@@ -167,7 +169,8 @@ def clean(bars: list[Bar]) -> list[Bar]:
             o = h = l = None  # inconsistent candle: keep the close only
         if b.t[:10] > today:
             continue
-        out[b.t] = Bar(b.t, o, h, l, c, b.volume if (b.volume or 0) >= 0 else None)
+        v = _num(b.volume)
+        out[b.t] = Bar(b.t, o, h, l, c, v)
     return [out[k] for k in sorted(out)]
 
 
@@ -329,38 +332,18 @@ def twelvedata(m: Market, interval: str) -> tuple[list[Bar], bool]:
             for v in data["values"]], True
 
 
-@_wrap
-def yahoo(m: Market, interval: str) -> tuple[list[Bar], bool]:
-    if os.environ.get("SIBYL_ALLOW_UNOFFICIAL") != "1" and not _session_keys.get("unofficial"):
-        raise SourceError("setup", "Unofficial source is off (turn it on in Data sources)")
-    sym = m.symbol.replace("/", "") + "=X" if m.kind == "fx" else m.symbol
-    iv = {"1d": "1d", "1w": "1wk", "1mo": "1mo", "1h": "60m"}[interval]
-    rng = "730d" if interval == "1h" else "10y"
-    data = net.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(sym)}?range={rng}"
-                        f"&interval={iv}")
-    res = (data.get("chart") or {}).get("result")
-    if not res:
-        err = (data.get("chart") or {}).get("error") or {}
-        raise SourceError("unsupported", err.get("description", "No result"))
-    r = res[0]
-    if r["meta"].get("symbol", sym).upper() != sym.upper():
-        raise SourceError("invalid", "Reply was for a different symbol")
-    q = r["indicators"]["quote"][0]
-    out = []
-    for i, ts in enumerate(r.get("timestamp") or []):
-        out.append(Bar(_iso(ts, interval == "1h"), q["open"][i], q["high"][i], q["low"][i], q["close"][i],
-                       q["volume"][i]))
-    return out, True
-
-
 PROVIDERS = {"coinbase": ("Coinbase", coinbase), "kraken": ("Kraken", kraken), "bitstamp": ("Bitstamp", bitstamp),
              "coingecko": ("CoinGecko", coingecko), "frankfurter": ("Frankfurter (ECB rates)", frankfurter),
              "stooq": ("Stooq", stooq), "tiingo": ("Tiingo", tiingo), "alphavantage": ("Alpha Vantage", alphavantage),
-             "twelvedata": ("Twelve Data", twelvedata), "yahoo": ("Yahoo (unofficial)", yahoo)}
-ROUTES = {"crypto": ["coinbase", "kraken", "bitstamp", "coingecko"], "fx": ["frankfurter", "yahoo"],
-          "stock": ["stooq", "tiingo", "twelvedata", "alphavantage", "yahoo"],
-          "etf": ["stooq", "tiingo", "twelvedata", "alphavantage", "yahoo"], "index": ["yahoo"]}
-STALE_DAYS = {"crypto": 3, "fx": 6, "stock": 6, "etf": 6, "index": 6}
+             "twelvedata": ("Twelve Data", twelvedata)}
+ROUTES: dict[str, list[str]] = {}   # filled from the providers_* modules at the bottom of this file
+STALE_DAYS = {"crypto": 3, "fx": 6, "stock": 6, "etf": 6, "index": 6, "commodity": 6, "rate": 6}
+# Undocumented web endpoints (keyless). On by default; can be turned off in Data sources.
+UNOFFICIAL = {"yahoo_q1", "yahoo_q2", "nasdaq", "cnbc"}
+
+
+def unofficial_allowed() -> bool:
+    return os.environ.get("SIBYL_NO_UNOFFICIAL") != "1" and _session_keys.get("unofficial") != "0"
 
 
 # ------------------------------------------------------------------ import / export
@@ -456,11 +439,33 @@ def resample(bars: list[Bar], interval: str) -> list[Bar]:
 
 
 # ------------------------------------------------------------------ router
+def compare(a: list[Bar], b: list[Bar], kind: str, last: int = 5) -> tuple[int, float] | None:
+    """Compare the latest closes two sources share. Returns (dates compared, worst gap) or None with no overlap.
+    The gap is relative (0.01 = 1%), except for rates, where it is in percentage points."""
+    bm = {x.t[:16]: x.close for x in b}
+    common = [(x.close, bm[x.t[:16]]) for x in a if x.t[:16] in bm][-last:]
+    if not common:
+        return None
+    if kind == "rate":
+        gap = max(abs(float(x) - float(y)) for x, y in common)
+    else:
+        gap = max(abs(float(x) - float(y)) / max(float(x), float(y)) for x, y in common)
+    return len(common), gap
+
+
+# Sources that serve the same underlying data: one cannot confirm the other.
+FAMILY = {"yahoo_q2": "yahoo_q1", "frankfurter_dev": "frankfurter"}
+AGREE = {"crypto": 0.015, "fx": 0.006, "stock": 0.01, "etf": 0.01, "index": 0.01, "commodity": 0.03, "rate": 0.06}
+
+
 class Router:
-    """Tries each eligible source in order, with a disk cache, cool-downs after refusals and a gap between calls."""
+    """Asks several sources at once (in priority order), takes the best one that answers, cross-checks its latest
+    closes against a second independent source, and falls back to the disk cache of any age before giving up."""
 
     CACHE_TTL = {"1h": 15 * 60, "1d": 3 * 3600, "1w": 3 * 3600, "1mo": 3 * 3600}
     COOLDOWN = 15 * 60
+    PARALLEL = 3          # sources asked at the same time
+    CHECK_WAIT = 6.0      # seconds to wait for a second source to confirm the first
 
     def __init__(self):
         self.cache_dir = paths.folder("cache", "markets")
@@ -475,25 +480,42 @@ class Router:
         p = self._cache_path(m, interval)
         try:
             d = json.loads(p.read_text(encoding="utf-8"))
-            s = Series(d["market"], d["interval"], [Bar(**b) for b in d["bars"]], d["source"], d["candles"],
-                       fetched_at=d["fetched_at"])
-            if time.time() - s.fetched_at > 7 * 86400:
-                return None
-            return s
+            return Series(d["market"], d["interval"], [Bar(**b) for b in d["bars"]], d["source"], d["candles"],
+                          fetched_at=d["fetched_at"], note=d.get("note", ""))
         except (OSError, ValueError, KeyError, TypeError):
             return None
 
     def _write_cache(self, s: Series) -> None:
         d = {"market": s.market, "interval": s.interval, "bars": [asdict(b) for b in s.bars], "source": s.source,
-             "candles": s.candles, "fetched_at": s.fetched_at}
+             "candles": s.candles, "fetched_at": s.fetched_at, "note": s.note}
         m = next((c for c in CATALOGUE if c.symbol == s.market), Market(s.market, s.market, "stock"))
         try:
             self._cache_path(m, s.interval).write_text(json.dumps(d), encoding="utf-8")
         except OSError:
             pass
         files = sorted(self.cache_dir.glob("*.json"), key=lambda p: p.stat().st_mtime)
-        for old in files[:-400]:
+        for old in files[:-600]:
             old.unlink(missing_ok=True)
+
+    def _call(self, key: str, m: Market, interval: str):
+        """One source, with at least a second between calls to it. Returns (bars, candles) or a SourceError."""
+        with self.lock:
+            wait = max(0.0, 1.0 - (time.time() - self.last_call.get(key, 0)))
+            self.last_call[key] = time.time() + wait
+        if wait:
+            time.sleep(wait)
+        try:
+            bars, candles = PROVIDERS[key][1](m, interval)
+            bars = clean(bars)
+            if not bars:
+                raise SourceError("empty", "The source answered with no usable rows")
+            return bars, candles
+        except SourceError as e:
+            if e.kind in ("rate_limited", "auth"):
+                self.cooldown[key] = time.time() + self.COOLDOWN
+            return e
+        except Exception as e:  # a parser bug in one source must never stop the others
+            return SourceError("invalid", f"Unexpected reply: {e}")
 
     def history(self, m: Market, interval: str = "1d", force: bool = False, cached_only: bool = False) -> Series:
         base_iv = "1d" if interval in ("1w", "1mo") else interval
@@ -506,46 +528,106 @@ class Router:
             return self._finish(m, cached, interval)
         if cached_only:
             return Series(m.symbol, interval, status="empty", note="Not loaded yet")
-        attempts = []
+
+        attempts: dict[str, Attempt] = {}
+        order: list[str] = []
         for key in ROUTES.get(m.kind, []):
-            name, fn = PROVIDERS[key]
-            if self.cooldown.get(key, 0) > time.time():
+            name = PROVIDERS[key][0]
+            if key in UNOFFICIAL and not unofficial_allowed():
+                attempts[key] = Attempt(name, "setup", "Unofficial web sources are turned off in Data sources")
+            elif self.cooldown.get(key, 0) > time.time():
                 left = int(self.cooldown[key] - time.time())
-                attempts.append(Attempt(name, "cooldown", f"Asked too recently; waiting {left // 60 + 1} more minutes"))
-                continue
-            with self.lock:  # be polite: at least a second between calls to one source
-                gap = time.time() - self.last_call.get(key, 0)
-                if gap < 1.0:
-                    time.sleep(1.0 - gap)
-                self.last_call[key] = time.time()
-            try:
-                bars, candles = fn(m, base_iv)
-                bars = clean(bars)
-                if not bars:
-                    raise SourceError("empty", "The source answered with no usable rows")
-                attempts.append(Attempt(name, "ok", f"{len(bars)} observations"))
-                s = Series(m.symbol, interval, bars, name, candles and all(b.open for b in bars[-50:]),
-                           attempts=attempts, fetched_at=time.time())
-                s.interval = base_iv
-                self._write_cache(s)
-                s.interval = interval
-                return self._finish(m, s, interval)
-            except SourceError as e:
-                attempts.append(Attempt(name, e.kind, str(e)))
-                if e.kind in ("rate_limited", "auth"):
-                    self.cooldown[key] = time.time() + self.COOLDOWN
-                if e.kind == "disabled":
+                attempts[key] = Attempt(name, "cooldown", f"Asked too recently; waiting {left // 60 + 1} more minutes")
+            else:
+                order.append(key)
+        results: dict[str, object] = {}
+        winner = None
+        pool = ThreadPoolExecutor(max_workers=self.PARALLEL, thread_name_prefix="markets")
+        running = {}
+        nxt = 0
+
+        def top_up(limit: int = self.PARALLEL):
+            nonlocal nxt
+            while len(running) < limit and nxt < len(order):
+                k = order[nxt]
+                nxt += 1
+                running[pool.submit(self._call, k, m, base_iv)] = k
+
+        def collect(timeout=None) -> bool:
+            done, _ = wait(list(running), timeout=timeout, return_when=FIRST_COMPLETED)
+            for f in done:
+                results[running.pop(f)] = f.result()
+            return bool(done)
+
+        try:
+            top_up()
+            while running:
+                collect()
+                if any(isinstance(r, SourceError) and r.kind == "disabled" for r in results.values()):
                     break
+                for k in order:  # the best-ranked source that answered, once every better one has failed
+                    if k not in results:
+                        break
+                    if not isinstance(results[k], SourceError):
+                        winner = k
+                        break
+                if winner:
+                    break
+                top_up()
+            check = None
+            if winner:  # cross-check with a second source; give it a few seconds at most
+                deadline = time.time() + self.CHECK_WAIT
+                while True:
+                    others = [k for k in order if FAMILY.get(k, k) != FAMILY.get(winner, winner) and k in results
+                              and not isinstance(results[k], SourceError)
+                              and compare(results[winner][0], results[k][0], m.kind)]
+                    if others:
+                        check = others[0]
+                        break
+                    top_up(1 if not running else len(running))
+                    left = deadline - time.time()
+                    if not running or left <= 0 or not collect(left):
+                        break
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
+
+        for k in order:
+            if k not in results:
+                continue
+            r = results[k]
+            name = PROVIDERS[k][0]
+            attempts[k] = (Attempt(name, r.kind, str(r)) if isinstance(r, SourceError)
+                           else Attempt(name, "ok", f"{len(r[0])} observations"))
+        listed = [attempts[k] for k in ROUTES.get(m.kind, []) if k in attempts]
+
+        if winner:
+            bars, candles = results[winner]
+            s = Series(m.symbol, base_iv, bars, PROVIDERS[winner][0], candles and all(b.open for b in bars[-50:]),
+                       attempts=listed, fetched_at=time.time())
+            if check:
+                n, gap = compare(bars, results[check][0], m.kind)
+                shown = f"{gap:.2f} points" if m.kind == "rate" else f"{gap * 100:.2f}%"
+                if gap <= AGREE.get(m.kind, 0.015):
+                    s.note = f"Checked against {PROVIDERS[check][0]}: last {n} closes agree within {shown}"
+                else:
+                    s.note = f"{PROVIDERS[check][0]} differs by up to {shown} on the last {n} closes"
+                    s.status = "disputed"
+            else:
+                s.note = "Not cross-checked: no second source answered"
+            self._write_cache(s)
+            s.interval = interval
+            return self._finish(m, s, interval, keep_status=s.status == "disputed")
         if cached:
-            cached.attempts = attempts
+            cached.attempts = listed
             cached.status = "cached"
+            cached.note = "Every source failed; showing the last saved copy"
             return self._finish(m, cached, interval, keep_status=True)
-        kinds = [a.kind for a in attempts]
+        kinds = [a.kind for a in listed]
         status = next((k for k in ("auth", "rate_limited", "network", "disabled", "invalid", "server", "empty",
                                    "unsupported", "setup", "cooldown") if k in kinds), "setup")
         if all(k in ("setup", "cooldown") for k in kinds):
             status = "setup"
-        return Series(m.symbol, interval, status=status, attempts=attempts)
+        return Series(m.symbol, interval, status=status, attempts=listed)
 
     def _finish(self, m: Market, s: Series, interval: str, keep_status: bool = False) -> Series:
         if interval in ("1w", "1mo") and s.bars:
@@ -562,3 +644,19 @@ class Router:
 
     def clear_cooldowns(self) -> None:
         self.cooldown.clear()
+
+
+# ------------------------------------------------------------------ the provider modules
+# Imported last: they use Bar, Market, SourceError and _wrap from this module.
+from sibyl.markets import providers_crypto, providers_equity, providers_macro  # noqa: E402
+
+for _mod in (providers_crypto, providers_equity, providers_macro):
+    PROVIDERS.update(_mod.PROVIDERS)
+    for _sym in _mod.CATALOGUE:
+        if all(c.symbol != _sym.symbol for c in CATALOGUE):
+            CATALOGUE.append(_sym)
+COINGECKO_IDS.update(providers_crypto.COINGECKO_IDS_EXTRA)
+ROUTES.update(providers_crypto.ROUTES)
+ROUTES.update(providers_equity.ROUTES)
+ROUTES.update(providers_macro.ROUTES)
+ROUTES["index"] = ROUTES["index"] + [providers_macro.INDEX_FALLBACK]

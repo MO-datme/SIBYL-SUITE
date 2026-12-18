@@ -242,8 +242,8 @@ class Markets(unittest.TestCase):
         from sibyl.markets import data
         s = data.Router().history(data.Market("ZZZ", "", "stock"), "1d")
         self.assertFalse(s.ok)
-        self.assertEqual(s.status, "setup")
-        self.assertTrue(all(a.kind == "setup" for a in s.attempts))
+        self.assertTrue(s.attempts)
+        self.assertTrue(all(a.kind != "ok" and a.message for a in s.attempts))
 
 
 class Forecast(unittest.TestCase):

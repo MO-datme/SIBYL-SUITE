@@ -56,7 +56,7 @@ Do not switch back to the full `PySide6` package: it pulls in WebEngine, which i
 ## 4. Tests and checks
 
 ```bash
-SIBYL_OFFLINE=1 QT_QPA_PLATFORM=offscreen python -m unittest tests.test_logic tests.test_gui   # 33 tests, ~10 s
+SIBYL_OFFLINE=1 QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests -t .   # 96 tests, ~15 s
 ruff check --select F sibyl tests
 ```
 
@@ -107,9 +107,11 @@ Verified in a Linux container (offscreen Qt):
    machine. If it still fails, ask for `~/.local/share/SibylSuite/launcher-log.txt` or for the output of
    `./start-sibyl-linux.sh` run in Konsole.
 2. **A real Windows 10 machine** (the `.bat`, winget install, pythonw, media keys, the clipboard history exclusion).
-3. **Live market providers** (Coinbase, Kraken, Bitstamp, CoinGecko, Frankfurter, Stooq, Tiingo, Alpha Vantage,
-   Twelve Data, Yahoo as opt-in) and live RSS feeds. The development sandbox blocked those hosts, so they were tested
-   only with mocks.
+3. **Live market providers** and live RSS feeds. The development sandbox blocked every market host, so all
+   providers were tested only with replies recorded from their docs. Least certain: OKX's row layout, Bitfinex
+   names for POL/TON/ARB/BNB, Nasdaq.com's codes for BRK.B and VIX, CNBC dates for non-US markets, the ECB CSV
+   column names and the `currency-api.pages.dev` mirror. *Source details* lists each source's result, so a live run
+   shows quickly which ones work.
 4. **GPU encoders** (NVENC, QSV, AMF, VAAPI). `video/jobs.gpu_works` test-encodes before offering them.
 5. QtTextToSpeech needs a system voice. On Fedora: `speech-dispatcher` and `espeak-ng`.
 

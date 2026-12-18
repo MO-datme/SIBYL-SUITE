@@ -8,7 +8,7 @@ from PySide6.QtGui import QColor, QFont, QLinearGradient, QPainter, QPainterPath
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
 from sibyl.core import theme
-from sibyl.markets import signals
+from sibyl.markets import projection, signals
 from sibyl.markets.data import Series
 
 
@@ -46,7 +46,10 @@ class PriceChart(QWidget):
         self.title = ""
         self.subtitle = ""
         self.style = "line"
-        self.overlays = {"sma20": True, "sma50": False, "bollinger": False, "volume": True}
+        self.overlays = {"sma20": True, "sma50": False, "bollinger": False, "volume": True, "projection": False}
+        self.kind = "stock"       # market kind, for the projection's calendar (weekends) and periods a year
+        self._proj_key = None
+        self._proj: projection.Projection | None = None
         self.visible = 0          # bars visible (0 = all)
         self.offset = 0           # bars hidden on the right (pan)
         self.hover: QPointF | None = None
@@ -76,6 +79,19 @@ class PriceChart(QWidget):
         end = max(vis, n - self.offset)
         start = max(0, end - vis)
         return bars[start:end], start
+
+    def projection(self, bars, start) -> projection.Projection | None:
+        """The speculative projection for the current view, or None (off, panned back, or too little history)."""
+        s = self.series
+        if not (self.overlays.get("projection") and s and s.bars) or start + len(bars) != len(s.bars):
+            return None
+        key = (id(s), len(s.bars), s.bars[-1].t, s.bars[-1].close, len(bars), s.interval, self.kind)
+        if key != self._proj_key:
+            closes = [b.close for b in s.bars]
+            self._proj = projection.project(closes, [b.t for b in s.bars], projection.horizon_for(len(bars)),
+                                            s.interval, self.kind, projection.lookback_for(len(bars), len(closes)))
+            self._proj_key = key
+        return self._proj
 
     # interaction
     def mouseMoveEvent(self, e):
@@ -155,35 +171,63 @@ class PriceChart(QWidget):
             p.end()
             return
 
+        proj = self.projection(bars, start)
+        top = 50
+        if proj:
+            fm = p.fontMetrics()
+            full = proj.caption()
+            short = (f"Projection: trend {proj.drift_pct_year:+.1f}%/yr · vol {proj.vol_pct_year:.0f}%/yr · "
+                     f"last {proj.lookback} bars · not a forecast")
+            avail = r.width() - 28
+            cap = full if fm.horizontalAdvance(full) <= avail else fm.elidedText(short, Qt.ElideRight, int(avail))
+            p.setPen(QColor(t.muted))
+            p.drawText(QRectF(14, 43, avail, 16), Qt.AlignLeft | Qt.AlignVCenter, cap)
+            top = 64
         show_vol = self.overlays.get("volume") and any(b.volume for b in bars)
-        plot = QRectF(14, 50, r.width() - 84, r.height() - 50 - 30)
+        plot = QRectF(14, top, r.width() - 84, r.height() - top - 30)
         vol_h = plot.height() * 0.16 if show_vol else 0
-        price_rect = QRectF(plot.left(), plot.top(), plot.width(), plot.height() - vol_h - (6 if vol_h else 0))
+        head = 18 if proj else 0     # room for the "Projection (speculative)" label above the bands
+        price_rect = QRectF(plot.left(), plot.top() + head, plot.width(),
+                            plot.height() - head - vol_h - (6 if vol_h else 0))
         closes = [b.close for b in self.series.bars]
         candles = self.style == "candles" and self.series.candles
         lows = [b.low if candles and b.low else b.close for b in bars]
         highs = [b.high if candles and b.high else b.close for b in bars]
         lo, hi = min(lows), max(highs)
+        if proj:
+            # include the widest band, but never let it squash the real prices into a sliver
+            wide = proj.bands[-1]
+            span = (hi - lo) or hi * 0.02
+            lo = max(min(lo, min(wide.lower)), lo - span * 0.75)
+            hi = min(max(hi, max(wide.upper)), hi + span * 0.75)
         pad = (hi - lo) * 0.06 or hi * 0.01
         lo, hi = lo - pad, hi + pad
         n = len(bars)
-        step = price_rect.width() / n
+        h = proj.horizon if proj else 0
+        step = price_rect.width() / (n + h)
         X = lambda i: price_rect.left() + (i + 0.5) * step
         Y = lambda v: price_rect.bottom() - (v - lo) / (hi - lo) * price_rect.height()
 
         # grid + y labels
         p.setFont(small)
+        y_last = Y(bars[-1].close)
         for v in nice_ticks(lo, hi):
             y = Y(v)
             p.setPen(QPen(QColor(t.border), 1, Qt.DotLine))
             p.drawLine(QPointF(price_rect.left(), y), QPointF(price_rect.right(), y))
+            if abs(y - y_last) < 14:
+                continue    # the last-price tag sits here
             p.setPen(QColor(t.faint))
             p.drawText(QRectF(price_rect.right() + 6, y - 8, 64, 16), Qt.AlignLeft | Qt.AlignVCenter, fmt_price(v))
         # x labels
+        times = [b.t for b in bars] + (proj.times if proj else [])
         labels = max(2, int(price_rect.width() / 110))
+        # keep the first label clear of the chart's left edge, then space the rest evenly to the last bar
+        first = min(len(times) - 1, max(0, math.ceil((plot.left() + 46 - price_rect.left()) / step - 0.5)))
+        p.setPen(QColor(t.faint))
         for k in range(labels):
-            i = int(k * (n - 1) / (labels - 1))
-            txt = bars[i].t[:10] if "T" not in bars[i].t else bars[i].t[5:16].replace("T", " ")
+            i = round(first + k * (len(times) - 1 - first) / (labels - 1))
+            txt = times[i][:10] if "T" not in times[i] else times[i][5:16].replace("T", " ")
             p.drawText(QRectF(X(i) - 50, plot.bottom() + 6, 100, 16), Qt.AlignCenter, txt)
 
         up_c, dn_c = QColor(t.good), QColor(t.bad)
@@ -220,6 +264,9 @@ class PriceChart(QWidget):
             p.setBrush(Qt.NoBrush)
             p.drawPath(path)
             _ = rising
+
+        if proj:
+            self._draw_projection(p, t, proj, price_rect, plot, X, Y, n, step, bars[-1].close)
 
         # overlays use all closes so averages at the left edge are real
         def overlay(values, colour, dash=False):
@@ -263,7 +310,26 @@ class PriceChart(QWidget):
 
         # crosshair
         if self.hover and plot.contains(self.hover):
-            i = max(0, min(n - 1, int((self.hover.x() - price_rect.left()) / step)))
+            i = max(0, min(n + h - 1, int((self.hover.x() - price_rect.left()) / step)))
+        else:
+            i = None
+        if i is not None and i >= n:
+            k = i - n
+            x, y = X(i), Y(proj.median[k])
+            p.setPen(QPen(QColor(t.faint), 1, Qt.DashLine))
+            p.drawLine(QPointF(x, plot.top()), QPointF(x, plot.bottom()))
+            p.drawLine(QPointF(plot.left(), y), QPointF(price_rect.right(), y))
+            p.setPen(QPen(QColor(t.accent), 1.4))
+            p.setBrush(QColor(t.surface))
+            p.drawEllipse(QPointF(x, y), 3.5, 3.5)
+            lines = [f"{proj.times[k].replace('T', ' ')} · projection", f"Median {fmt_price(proj.median[k])}"]
+            for band in proj.bands:
+                lines.append(f"{band.prob * 100:.0f}% range {fmt_price(band.lower[k])} – {fmt_price(band.upper[k])}")
+            lines.append(f"{(proj.median[k] / proj.start_price - 1) * 100:+.2f}% vs last close")
+            lines.append("Speculative, not a price")
+            self._tooltip(p, t, lines, x, price_rect.top() + 6, r, first_muted=True)
+            i = None
+        if i is not None:
             b = bars[i]
             x = X(i)
             p.setPen(QPen(QColor(t.faint), 1, Qt.DashLine))
@@ -283,17 +349,7 @@ class PriceChart(QWidget):
                 lines.append(f"Change {(b.close / prev - 1) * 100:+.2f}%")
             if b.volume:
                 lines.append(f"Volume {b.volume:,.0f}")
-            fm = p.fontMetrics()
-            bw = max(fm.horizontalAdvance(l) for l in lines) + 18
-            bh = len(lines) * (fm.height() + 1) + 12
-            bx = x + 12 if x + 12 + bw < r.right() - 8 else x - 12 - bw
-            box = QRectF(bx, plot.top() + 6, bw, bh)
-            p.setBrush(QColor(t.surface2))
-            p.setPen(QPen(QColor(t.border), 1))
-            p.drawRoundedRect(box, 8, 8)
-            p.setPen(QColor(t.text))
-            for k, l in enumerate(lines):
-                p.drawText(QPointF(box.left() + 9, box.top() + 6 + fm.ascent() + k * (fm.height() + 1)), l)
+            self._tooltip(p, t, lines, x, price_rect.top() + 6, r)
         # last price tag
         last = bars[-1].close
         y = Y(last)
@@ -304,3 +360,73 @@ class PriceChart(QWidget):
         p.setPen(QColor(t.on_accent))
         p.drawText(tag, Qt.AlignCenter, fmt_price(last))
         p.end()
+
+    @staticmethod
+    def _tooltip(p, t, lines, x, top, r, first_muted=False):
+        fm = p.fontMetrics()
+        bw = max(fm.horizontalAdvance(l) for l in lines) + 18
+        bh = len(lines) * (fm.height() + 1) + 12
+        bx = x + 12 if x + 12 + bw < r.right() - 8 else x - 12 - bw
+        box = QRectF(bx, top, bw, bh)
+        p.setBrush(QColor(t.surface2))
+        p.setPen(QPen(QColor(t.accent if first_muted else t.border), 1))
+        p.drawRoundedRect(box, 8, 8)
+        for k, l in enumerate(lines):
+            muted = first_muted and (k == len(lines) - 1)
+            p.setPen(QColor(t.muted if muted else t.text))
+            p.drawText(QPointF(box.left() + 9, box.top() + 6 + fm.ascent() + k * (fm.height() + 1)), l)
+
+    def _draw_projection(self, p, t, proj, price_rect, plot, X, Y, n, step, last):
+        """Shaded bands, dashed median, a divider at the last real bar and a label. Never touches the real bars."""
+        acc = QColor(t.accent)
+        x0 = X(n - 1)
+        p.save()
+        p.setClipRect(price_rect)
+        # faint tint over the future part so it reads as a separate zone
+        tint = QColor(t.text)
+        tint.setAlpha(8 if t.mode == "dark" else 10)
+        p.fillRect(QRectF(x0, plot.top(), price_rect.right() - x0, plot.height()), tint)
+        xs = [x0] + [X(n + k) for k in range(proj.horizon)]
+        for band, alpha in zip(reversed(proj.bands), (34, 62)):      # widest first, lighter
+            path = QPainterPath(QPointF(x0, Y(last)))
+            for x, v in zip(xs[1:], band.upper):
+                path.lineTo(QPointF(x, Y(v)))
+            for x, v in zip(reversed(xs[1:]), reversed(band.lower)):
+                path.lineTo(QPointF(x, Y(v)))
+            path.closeSubpath()
+            c = QColor(acc)
+            c.setAlpha(alpha)
+            p.fillPath(path, c)
+            edge = QColor(acc)
+            edge.setAlpha(alpha + 30)
+            p.setPen(QPen(edge, 0.8))
+            p.setBrush(Qt.NoBrush)
+            outline = QPainterPath(QPointF(x0, Y(last)))
+            for x, v in zip(xs[1:], band.upper):
+                outline.lineTo(QPointF(x, Y(v)))
+            outline.moveTo(QPointF(x0, Y(last)))
+            for x, v in zip(xs[1:], band.lower):
+                outline.lineTo(QPointF(x, Y(v)))
+            p.drawPath(outline)
+        med = QPainterPath(QPointF(x0, Y(last)))
+        for x, v in zip(xs[1:], proj.median):
+            med.lineTo(QPointF(x, Y(v)))
+        pen = QPen(acc, 1.7)
+        pen.setStyle(Qt.CustomDashLine)
+        pen.setDashPattern([4, 3])
+        p.setPen(pen)
+        p.drawPath(med)
+        p.restore()
+        # divider at "now"
+        div = QColor(t.muted)
+        div.setAlpha(110)
+        p.setPen(QPen(div, 1, Qt.DotLine))
+        p.drawLine(QPointF(x0, plot.top()), QPointF(x0, plot.bottom()))
+        # label at the top of the projected zone
+        fm = p.fontMetrics()
+        zone = price_rect.right() - x0 - 8
+        label = next((s for s in ("Projection (speculative)", "Projection", "Proj.")
+                      if fm.horizontalAdvance(s) <= zone), "")
+        if label:
+            p.setPen(QColor(t.muted))
+            p.drawText(QRectF(x0 + 6, plot.top(), zone, 16), Qt.AlignLeft | Qt.AlignVCenter, label)
