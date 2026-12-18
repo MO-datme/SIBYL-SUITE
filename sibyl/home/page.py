@@ -45,8 +45,12 @@ class _DeskVault(PlateVault):
     """The Plate Vault sized for the desk band: it asks for less height than its own 520 px so the band stays compact,
     then grows to fill whatever height the markets, forecast and jump-to cards beside it take."""
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.setMinimumSize(200, 240)  # the vault's own 360 px floor left a gap under Jump to
+
     def sizeHint(self):
-        return QSize(300, 380)
+        return QSize(300, 300)
 
 
 class HomeWorkspace(WorkspaceBase):
@@ -291,7 +295,8 @@ class HomeWorkspace(WorkspaceBase):
         self.rune_text = ui.label("Cast the stones to read them.", "Muted", wrap=True)
         self.rune_text.setAlignment(Qt.AlignLeft | Qt.AlignTop)
         _hold_height(self.rune_text, "", 6)
-        card.add(ui.hbox(*self.stones), self.rune_text)
+        # When the tarot beside it is taller, centre the stones in the spare height rather than leaving a gap on top.
+        card.add("stretch", ui.hbox(*self.stones), "stretch", self.rune_text)
         card.add_action(ui.button("Cast", "sparkle", self.cast_runes))
         return card
 
@@ -395,7 +400,7 @@ class HomeWorkspace(WorkspaceBase):
                 else:
                     val = "<span style='color:gray'>no data</span>"
                 name = ui.label(f"<b>{m.label}</b>")
-                name.setMinimumWidth(70)
+                name.setMinimumWidth(name.sizeHint().width())  # the sparkline gives way, not the name
                 self.market_rows.addLayout(ui.hbox(name, spark, ui.label(val)))
             self.market_note.setText("Daily closes over about three months. History, not live quotes.")
 

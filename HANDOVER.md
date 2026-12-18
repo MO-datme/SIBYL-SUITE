@@ -10,7 +10,7 @@ It has nine workspaces in one window:
 
 | Workspace | Package | What it does |
 |---|---|---|
-| Home | `sibyl/home` | Greeting, Latin word of the day (with IPA and speech), a gilded orrery medallion and moon phase, tarot, runes, the **Plate Vault** rotating ASCII statues, market and forecast glances, a Latin saying |
+| Home | `sibyl/home` | Three labelled bands. Today: Latin word of the day (with IPA and speech), a Latin saying, a gilded orrery medallion and moon phase. Readings: tarot and runes. Your desk: market and forecast glances, Jump to, the **Plate Vault** rotating ASCII statues |
 | Music | `sibyl/music` | Library (SQLite), playlists (JSON plus M3U), shuffle bags and repeat modes, hold-to-fast-forward, one-click converter (Opus 80 kb/s, one cover per album folder), cover designer, MusicBrainz/Cover Art Archive lookup |
 | Video | `sibyl/video` | Player with subtitles, A–B loop, frame step, compare. One-click AV1 (720p/30 fps max) + Opus encode queue with logs, estimates and tidy names. HDR detection |
 | Markets | `sibyl/markets` | Watchlist, 1–9 chart grid, line/candles, SMA/EMA/RSI/Bollinger, several data providers with fallback, cooldowns and a disk cache, CSV import/export |
@@ -20,7 +20,7 @@ It has nine workspaces in one window:
 | Typing | `sibyl/typing_trainer` | Adaptive lessons, Word Sprint, Keyfall, Sentence Lab, progress history |
 | Settings | `sibyl/shell/settings_page.py` | Theme (dark/light plus 5 accents), FFmpeg status and install, data folders, shortcuts, about |
 
-Version: see `sibyl/__init__.py` (1.0.9 at the time of writing).
+Version: see `sibyl/__init__.py` (1.0.10 at the time of writing).
 
 ## 2. Ground rules from the owner (keep to these)
 
@@ -57,7 +57,7 @@ Do not switch back to the full `PySide6` package: it pulls in WebEngine, which i
 ## 4. Tests and checks
 
 ```bash
-SIBYL_OFFLINE=1 QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests -t .   # 113 tests, ~20 s
+SIBYL_OFFLINE=1 QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests -t .   # 117 tests, ~20 s
 ruff check --select F sibyl tests
 ```
 
@@ -97,7 +97,7 @@ ruff check --select F sibyl tests
 ## 6. Status: what is verified and what is not
 
 Verified in a Linux container (offscreen Qt):
-* All tests pass (113 at 1.0.8). Every workspace opens.
+* All tests pass (117 at 1.0.10). Every workspace opens.
 * Music: scan, tags, the one-click Opus conversion (80 kb/s, a fake-stereo file saved as mono, one 400 px
   `cover.jpg` per album folder, an already-small MP3 copied as it is), and re-planning that skips files already
   converted.
@@ -156,3 +156,5 @@ Verified in a Linux container (offscreen Qt):
   runes and the asset package's meanings. 1.0.9 fixed what a review of all that work found (out-of-date text in the
   app and the docs, and an FFmpeg fallback: a system FFmpeg without SVT-AV1 or Opus no longer blocks converting,
   because the bundled copy is used), and went to `main` as one pull request that replaced the five separate ones.
+  1.0.10 reorganised Home into three labelled bands (Today, Readings, Your desk), because the owner found it a
+  jumbled mess; see "Home layout" in `docs/DESIGN.md`.

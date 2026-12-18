@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.0.10 — 18 December 2026
+The Home screen is reorganised. It was a jumble of cards in no particular order.
+
+- Home now reads in three labelled bands: **Today**, **Readings** and **Your desk**. Each band has the wide content
+  on the left and the picture on the right.
+- Today: *Word of the day* and *Saying of the day* beside *The sky today*. Readings: *Three-card reading* beside
+  *Rune cast*. Your desk: *Markets* and *Forecast desk* side by side, *Jump to* below them, *Plate vault* on the
+  right.
+- Word of the day: the controls sit at the bottom of the card, so there are no large gaps between the word, its
+  meaning and the example.
+- The saying is a compact strip: quote mark, Latin, English and source. Its Moon line is gone, because *The sky
+  today* already shows the Moon.
+- Jump to: four tiles a row at a fixed height, instead of a tall two-column grid.
+- Plate vault: moved from the middle left, where it pushed rows apart, to the right of Your desk. It fills the
+  desk's height. `marble_archive.py` is unchanged; Home uses a small subclass with a smaller size hint.
+
 ## 1.0.9 — 18 December 2026
 Fixes from a review of all the December work. Everything from 1.0.4 to 1.0.8 now goes to main as one change.
 

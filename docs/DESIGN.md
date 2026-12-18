@@ -18,9 +18,9 @@ written or drawn in code for this project.
 |---|---|---|
 | HOME: Latin word of the moment with IPA and recorded voices | Home › Word of the day | 60 hand-written entries, classical and Church IPA, example sentence; *Say it* uses the system's speech engine |
 | HOME: tarot, runes | Home › Three-card reading, Rune cast | Full 78-card Rider-Waite-Smith deck (1909 art) or the Oswald Wirth majors (1889), reversed cards turned 180°; 24 carved Elder Futhark stones, 15 of which can fall reversed (merkstave); keywords and meanings from the asset package; shuffle-and-flip and tumble-and-turn animations on Draw/Cast; drawn fallback if the art is missing; today's draw is remembered |
-| HOME: Plate Vault (rotating ASCII marble statues) | Home › Plate vault | Carried over from the original at the owner's request: the same 14-plate archive, loader, fit/downsample logic, micro-glyph rasteriser (inks recoloured from limestone to a light purple-blue ramp in 1.0.6, deeper in light mode), with the same 16 s dwell and 8 s turn. Adds previous/next/pause controls |
+| HOME: Plate Vault (rotating ASCII marble statues) | Home › Plate vault (right of Your desk) | Carried over from the original at the owner's request: the same 14-plate archive, loader, fit/downsample logic, micro-glyph rasteriser (inks recoloured from limestone to a light purple-blue ramp in 1.0.6, deeper in light mode), with the same 16 s dwell and 8 s turn. Adds previous/next/pause controls |
 | HOME: the train "transmission" scene | Home › The sky today, and the Orrery workspace | Replaced by the owner's Gilded Orrery: a night-sky medallion on Home, and a full workspace with true planet directions, selected-body card, Today's sky reading and time controls. See "Gilded Orrery" below |
-| HOME: rotating watchlist chart | Home › Markets card | Sparklines and change for the first four watchlist markets |
+| HOME: rotating watchlist chart | Home › Markets card (Your desk) | Sparklines and change for the first four watchlist markets |
 | OGGCULTIST: library, artists, albums, playlists | Music › Songs, Albums, Artists, Playlists | Plus smart playlists (most played, recently added), M3U import/export, drag-and-drop |
 | OGGCULTIST: shuffle, repeat off/all/album/one, previous through history, click-to-seek, hold to fast-forward | Music player | Same behaviour, plus an editable *Up next* queue and resume |
 | OGGCULTIST: FLAC→Opus converter, safe publishing, never overwrite | Music › Convert | One click: Opus 80 kb/s (fake stereo as mono), one 400 px cover.jpg per album folder, originals copied when Opus would not be smaller; `.partial` then rename; length check; existing outputs skipped |
@@ -34,7 +34,7 @@ written or drawn in code for this project.
 | TOUCH TYPE: Home Row, Word Sprint, Keyfall, Sentence Lab, finger guidance, best scores | Typing | Lessons are now adaptive (keybr-style), plus a progress chart and per-key heatmap |
 | Appearance (dark/light/classic, accents), welcome guide (F1), keyboard navigation, responsive sidebar | Settings, Welcome guide, Ctrl+K | Dark/light with five accents; sidebar becomes an icon rail below 1100 px |
 | Setup window, private environment, Linux menu entry | Launchers, `tools/install-linux-menu.sh`, `tools/build.py` | Requirements install once into a private venv; FFmpeg comes with it. A failed start is never silent: the Linux launcher logs it and shows a kdialog/zenity dialog; on Windows the app itself (`core/crash.py`) logs it and shows a native message box, since pythonw has no console |
-| HOME: daily saying | Home › Saying | One column, centred, beside *Jump to* (a 2×3 tile grid), so the bottom row has no empty space at any width |
+| HOME: daily saying | Home › Saying of the day | A compact one-line strip under *Word of the day*: quote mark, Latin, English and source. No Moon line, since *The sky today* shows the Moon |
 
 ## 2. Research: what similar programs get right and wrong
 
@@ -111,6 +111,22 @@ for the *method*, with a note that re-rolling parts lowers it; crack time assume
 weaknesses are non-dictionary practice words, no capitals/punctuation and no finger-placement teaching. →
 *Decisions:* adaptive lessons use real words from unlocked letters where possible; Sentences mode covers capitals and
 punctuation; an on-screen keyboard shows which finger to use.
+
+## Home layout
+
+The owner found the Home screen a jumbled mess: the cards sat in no particular order, the Plate Vault in the middle
+left pushed rows apart, and the Moon's phase appeared twice. Since 1.0.10 Home reads in three labelled bands, with
+small capitalised headings like the sidebar's groups:
+
+- **Today**: *Word of the day* and *Saying of the day* (columns 1–2) beside *The sky today* (column 3).
+- **Readings**: *Three-card reading* (columns 1–2) beside *Rune cast* (column 3).
+- **Your desk**: *Markets* and *Forecast desk* side by side, *Jump to* below them, *Plate vault* on the right.
+
+Every band uses the same three-column grid, with the wide content on the left and the picture on the right, so the
+eye moves the same way down the page. Cards hold no empty space: the word card pins its controls to the bottom, the
+saying is a one-line strip, and *Jump to* has four fixed-height tiles a row. The Plate Vault on Home is a small
+subclass that asks for less height, so it fills the desk band instead of setting it; `marble_archive.py` is
+untouched.
 
 ## Gilded Orrery
 
