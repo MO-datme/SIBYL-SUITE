@@ -91,6 +91,12 @@ class Gui(unittest.TestCase):
             self.assertFalse(any(c._reveal.active for c in home.tarot_widgets + home.stones))
             self.assertTrue(all(lab.text() for lab in home.tarot_text))
             self.assertIn("Past:", home.rune_text.text())
+            home._show_runes([3, 5, 7])  # a draw saved by 1.0.3 (bare indexes) still shows
+            self.assertIn("Past:", home.rune_text.text())
+            home.set_tarot_deck("oswald-wirth")
+            self.assertTrue(all(c.deck == "oswald-wirth" for c in home.tarot_widgets))
+            self.assertTrue(all(c.card["suit"] == "Major" for c in home.tarot_widgets))
+            home.set_tarot_deck("rider-waite-smith")
         finally:
             widgets.clock = real
 

@@ -1,0 +1,118 @@
+{
+ "name": "Oswald Wirth Tarot (Paris, 1889)",
+ "artist": "Oswald Wirth",
+ "year": 1889,
+ "source": "https://commons.wikimedia.org/wiki/Category:Oswald%20Wirth%20tarot%20deck",
+ "cards": {
+  "the-fool": {
+   "number_in_deck": 0,
+   "title_on_card": "Le Fou",
+   "source_url": "https://commons.wikimedia.org/wiki/File:00_Le_Fou,_Oswald_Wirth_Tarot_Deck_1889_BnF.jpg"
+  },
+  "the-magician": {
+   "number_in_deck": 1,
+   "title_on_card": "Le Bateleur",
+   "source_url": "https://commons.wikimedia.org/wiki/File:01_Le_Bateleur,_Oswald_Wirth_Tarot_Deck_1889_BnF.jpg"
+  },
+  "the-high-priestess": {
+   "number_in_deck": 2,
+   "title_on_card": "La Papesse",
+   "source_url": "https://commons.wikimedia.org/wiki/File:02_La_Papesse,_Oswald_Wirth_Tarot_Deck_1889_BnF.jpg"
+  },
+  "the-empress": {
+   "number_in_deck": 3,
+   "title_on_card": "L'Impératrice",
+   "source_url": "https://commons.wikimedia.org/wiki/File:03_L%27Imperatrice,_Oswald_Wirth_Tarot_Deck_1889_BnF.jpg"
+  },
+  "the-emperor": {
+   "number_in_deck": 4,
+   "title_on_card": "L'Empereur",
+   "source_url": "https://commons.wikimedia.org/wiki/File:04_L%27Empereur,_Oswald_Wirth_Tarot_Deck_1889_BnF.jpg"
+  },
+  "the-hierophant": {
+   "number_in_deck": 5,
+   "title_on_card": "Le Pape",
+   "source_url": "https://commons.wikimedia.org/wiki/File:05_Le_Pape,_Oswald_Wirth_Tarot_Deck_1889_BnF.jpg"
+  },
+  "the-lovers": {
+   "number_in_deck": 6,
+   "title_on_card": "L'Amoureux",
+   "source_url": "https://commons.wikimedia.org/wiki/File:06_L%27Amoureux,_Oswald_Wirth_Tarot_Deck_1889_BnF.jpg"
+  },
+  "the-chariot": {
+   "number_in_deck": 7,
+   "title_on_card": "Le Chariot",
+   "source_url": "https://commons.wikimedia.org/wiki/File:07_Le_Chariot,_Oswald_Wirth_Tarot_Deck_1889_BnF.jpg"
+  },
+  "justice": {
+   "number_in_deck": 8,
+   "title_on_card": "La Justice",
+   "source_url": "https://commons.wikimedia.org/wiki/File:08_La_Justice,_Oswald_Wirth_Tarot_Deck_1889_BnF.jpg"
+  },
+  "the-hermit": {
+   "number_in_deck": 9,
+   "title_on_card": "L'Ermite",
+   "source_url": "https://commons.wikimedia.org/wiki/File:09_L%27Ermite,_Oswald_Wirth_Tarot_Deck_1889_BnF.jpg"
+  },
+  "wheel-of-fortune": {
+   "number_in_deck": 10,
+   "title_on_card": "La Roue de Fortune",
+   "source_url": "https://commons.wikimedia.org/wiki/File:10_La_Roue_de_Fortune,_Oswald_Wirth_Tarot_Deck_1889_BnF.jpg"
+  },
+  "strength": {
+   "number_in_deck": 11,
+   "title_on_card": "La Force",
+   "source_url": "https://commons.wikimedia.org/wiki/File:11_La_Force,_Oswald_Wirth_Tarot_Deck_1889_BnF.jpg"
+  },
+  "the-hanged-man": {
+   "number_in_deck": 12,
+   "title_on_card": "Le Pendu",
+   "source_url": "https://commons.wikimedia.org/wiki/File:12_Le_Pendu,_Oswald_Wirth_Tarot_Deck_1889_BnF.jpg"
+  },
+  "death": {
+   "number_in_deck": 13,
+   "title_on_card": "La Mort",
+   "source_url": "https://commons.wikimedia.org/wiki/File:13_La_Mort,_Oswald_Wirth_Tarot_Deck_1889_BnF.jpg"
+  },
+  "temperance": {
+   "number_in_deck": 14,
+   "title_on_card": "La Tempérance",
+   "source_url": "https://commons.wikimedia.org/wiki/File:14_La_Temperance,_Oswald_Wirth_Tarot_Deck_1889_BnF.jpg"
+  },
+  "the-devil": {
+   "number_in_deck": 15,
+   "title_on_card": "Le Diable",
+   "source_url": "https://commons.wikimedia.org/wiki/File:15_Le_Diable,_Oswald_Wirth_Tarot_Deck_1889_BnF.jpg"
+  },
+  "the-tower": {
+   "number_in_deck": 16,
+   "title_on_card": "Le Feu du Ciel",
+   "source_url": "https://commons.wikimedia.org/wiki/File:16_Le_Feu_du_Ciel,_Oswald_Wirth_Tarot_Deck_1889_BnF.jpg"
+  },
+  "the-star": {
+   "number_in_deck": 17,
+   "title_on_card": "Les Étoiles",
+   "source_url": "https://commons.wikimedia.org/wiki/File:17_Les_Etoiles,_Oswald_Wirth_Tarot_Deck_1889_BnF.jpg"
+  },
+  "the-moon": {
+   "number_in_deck": 18,
+   "title_on_card": "La Lune",
+   "source_url": "https://commons.wikimedia.org/wiki/File:18_La_Lune,_Oswald_Wirth_Tarot_Deck_1889_BnF.jpg"
+  },
+  "the-sun": {
+   "number_in_deck": 19,
+   "title_on_card": "Le Soleil",
+   "source_url": "https://commons.wikimedia.org/wiki/File:19_Le_Soleil,_Oswald_Wirth_Tarot_Deck_1889_BnF.jpg"
+  },
+  "judgement": {
+   "number_in_deck": 20,
+   "title_on_card": "Le Jugement",
+   "source_url": "https://commons.wikimedia.org/wiki/File:20_Le_Jugement,_Oswald_Wirth_Tarot_Deck_1889_BnF.jpg"
+  },
+  "the-world": {
+   "number_in_deck": 21,
+   "title_on_card": "Le Monde",
+   "source_url": "https://commons.wikimedia.org/wiki/File:21_Le_Monde,_Oswald_Wirth_Tarot_Deck_1889_BnF.jpg"
+  }
+ }
+}

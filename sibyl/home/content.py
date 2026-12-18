@@ -4,6 +4,8 @@ Text is written for this suite. Card and rune art lives in sibyl/data/tarot and 
 """
 from __future__ import annotations
 
+import json
+from functools import lru_cache
 from pathlib import Path
 
 from sibyl.core import paths
@@ -127,17 +129,62 @@ RANKS = [("Ace", "a seed of"), ("Two", "a balance in"), ("Three", "early growth 
          ("Knight", "pursuit of"), ("Queen", "mastery and care of"), ("King", "command of")]
 
 
+DECKS = {"rider-waite-smith": "Rider-Waite-Smith", "oswald-wirth": "Oswald Wirth"}
+MAJORS_ONLY = {"oswald-wirth"}
+
+
+def _load_json(name: str) -> dict:
+    try:
+        return json.loads(paths.data_file(name).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+@lru_cache(maxsize=None)
+def tarot_meanings() -> dict:
+    """Card id -> keywords and meanings from the asset package (sibyl/data/tarot/meanings.json)."""
+    return _load_json("tarot/meanings.json").get("cards", {})
+
+
+@lru_cache(maxsize=None)
+def rune_meanings() -> dict:
+    """Rune id -> reversible, literal meaning, keywords and meanings (sibyl/data/runes/meanings.json)."""
+    return _load_json("runes/meanings.json").get("runes", {})
+
+
+@lru_cache(maxsize=None)
+def deck_titles(deck: str) -> dict:
+    """Card id -> the title printed on that deck's card, where it differs from the English name (Oswald Wirth)."""
+    cards = _load_json(f"tarot/{deck}/deck.json").get("cards", {})
+    return {k: v.get("title_on_card", "") for k, v in cards.items()}
+
+
 def tarot_deck() -> list[dict]:
+    """All 78 cards in a fixed order (majors 0-21, then wands, cups, swords, pentacles). Saved draws index this list.
+
+    upright/reversed are the package's meanings when its data file is present, else the short built-in phrases.
+    """
     deck = []
     for i, (name, up, rev) in enumerate(MAJOR_ARCANA):
         deck.append({"id": _card_id(name), "name": name, "numeral": _roman(i) if i else "0", "suit": "Major",
                      "upright": up, "reversed": rev})
     for suit, element, domain in SUITS:
         for rank, phrase in RANKS:
-            deck.append({"id": _card_id(f"{rank} of {suit}"), "name": f"{rank} of {suit}", "numeral": rank if len(rank) > 3 else rank,
+            deck.append({"id": _card_id(f"{rank} of {suit}"), "name": f"{rank} of {suit}", "numeral": rank,
                          "suit": suit, "upright": f"{phrase} {domain}",
                          "reversed": f"{phrase} {domain}, blocked or turned inward"})
+    meanings = tarot_meanings()
+    for card in deck:
+        m = meanings.get(card["id"])
+        if m:
+            card.update(upright=m["meaning_upright"], reversed=m["meaning_reversed"],
+                        keywords_upright=m["keywords_upright"], keywords_reversed=m["keywords_reversed"])
     return deck
+
+
+def deck_pool(deck: str) -> int:
+    """How many cards of tarot_deck() a deck can draw from: the first 22 (majors) for a majors-only deck."""
+    return len(MAJOR_ARCANA) if deck in MAJORS_ONLY else len(MAJOR_ARCANA) + len(SUITS) * len(RANKS)
 
 
 def _card_id(name: str) -> str:
@@ -145,18 +192,46 @@ def _card_id(name: str) -> str:
     return name.lower().replace(" ", "-")
 
 
-def tarot_image(card: dict) -> Path:
-    """Rider-Waite-Smith art for a card (Pamela Colman Smith, 1909; public domain)."""
-    return paths.data_file(f"tarot/rider-waite-smith/{card['id']}.jpg")
+def tarot_image(card: dict, deck: str = "rider-waite-smith") -> Path:
+    """Art for a card: Rider-Waite-Smith (Pamela Colman Smith, 1909) or Oswald Wirth (1889), both public domain.
+
+    A majors-only deck borrows Rider-Waite-Smith art for a minor card.
+    """
+    path = paths.data_file(f"tarot/{deck}/{card['id']}.jpg")
+    return path if path.is_file() else paths.data_file(f"tarot/rider-waite-smith/{card['id']}.jpg")
 
 
 def tarot_back() -> Path:
+    """The 1909 Rider-Waite-Smith back, used for both decks (the Oswald Wirth scans have none)."""
     return paths.data_file("tarot/rider-waite-smith/back.jpg")
 
 
-def rune_image(rune: tuple) -> Path:
-    """Carved stone (transparent background) for a rune tuple from RUNES."""
-    return paths.data_file(f"runes/{rune[0].lower()}.png")
+def rune_id(rune: tuple) -> str:
+    return rune[0].lower()
+
+
+def rune_reversible(rune: tuple) -> bool:
+    """Nine runes look the same upside down (Gebo, Hagalaz, Naudiz, Isa, Jera, Eihwaz, Sowilo, Ingwaz, Dagaz)."""
+    m = rune_meanings().get(rune_id(rune))
+    return bool(m and m.get("reversible")) and rune_image(rune, True).is_file()
+
+
+def rune_reading(rune: tuple, reversed_: bool = False) -> tuple[list[str], str]:
+    """(keywords, meaning) for a rune, upright or reversed (merkstave); falls back to the short built-in meaning."""
+    m = rune_meanings().get(rune_id(rune))
+    if not m:
+        return [], rune[3]
+    side = "reversed" if reversed_ and m.get("reversible") else "upright"
+    return m.get(f"keywords_{side}") or [], m.get(f"meaning_{side}") or rune[3]
+
+
+def rune_image(rune: tuple, reversed_: bool = False) -> Path:
+    """Carved stone (transparent background) for a rune tuple from RUNES.
+
+    A reversed (merkstave) stone has its own image with the carving flipped and the lighting kept, so the stones
+    still look lit from the upper left; the upright image is never just rotated.
+    """
+    return paths.data_file(f"runes/{rune_id(rune)}{'_reversed' if reversed_ else ''}.png")
 
 
 def _roman(n: int) -> str:

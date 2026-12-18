@@ -60,6 +60,13 @@ Combines the tarot and rune art, Markets data sources, one-click converters and 
 - Windows: a failed start is no longer silent. With no console (pythonw or the stand-alone build) the app writes its
   output and any startup error to `%LOCALAPPDATA%\SibylSuite\launcher-log.txt`, records hard crashes there, and
   shows the error in a message box with the log's path. The `.bat` launcher now timestamps each start in the log.
+- Home: a deck choice on the reading, Rider-Waite-Smith or Oswald Wirth (Paris, 1889). Oswald Wirth has the 22 major
+  arcana only, so it draws from those and shows each card's French title (e.g. *Le Bateleur*).
+- Home: runes can fall reversed (merkstave), one time in four, but only the 15 runes that look different upside
+  down. A reversed stone uses its own image, so the lighting stays right. Draws saved by 1.0.3 still load.
+- Home: card and rune readings use the asset package's keywords and meanings (`sibyl/data/tarot/meanings.json`,
+  `sibyl/data/runes/meanings.json`), with the old short phrases kept as a fallback. Space for the reading is sized
+  before the animation ends, so the card no longer jumps when the text appears.
 
 ## 1.0.3 — 17 December 2026
 - Linux launcher: when double-clicked with setup still to do, it reopens itself in Konsole (or another terminal)

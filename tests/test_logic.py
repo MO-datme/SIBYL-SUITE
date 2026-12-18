@@ -396,6 +396,24 @@ class TarotAndRuneArt(unittest.TestCase):
         self.assertEqual(missing, [])
         self.assertTrue(content.tarot_back().is_file())
 
+    def test_oswald_wirth_majors_reversed_runes_and_meanings(self):
+        from sibyl.home import content
+        deck = content.tarot_deck()
+        self.assertEqual(content.deck_pool("oswald-wirth"), 22)
+        for c in deck[:22]:
+            self.assertIn("oswald-wirth", str(content.tarot_image(c, "oswald-wirth")))
+        self.assertIn("rider-waite-smith", str(content.tarot_image(deck[40], "oswald-wirth")))  # borrowed minor
+        self.assertEqual(content.deck_titles("oswald-wirth")["the-magician"], "Le Bateleur")
+        self.assertTrue(all(c["upright"] and c["reversed"] and c.get("keywords_upright") for c in deck))
+        reversible = [r[0] for r in content.RUNES if content.rune_reversible(r)]
+        self.assertEqual(len(reversible), 15)
+        for name in ("Gebo", "Hagalaz", "Naudiz", "Isa", "Jera", "Eihwaz", "Sowilo", "Ingwaz", "Dagaz"):
+            self.assertNotIn(name, reversible)
+        fehu = content.RUNES[0]
+        self.assertNotEqual(content.rune_reading(fehu, True)[1], content.rune_reading(fehu, False)[1])
+        isa = next(r for r in content.RUNES if r[0] == "Isa")
+        self.assertEqual(content.rune_reading(isa, True), content.rune_reading(isa, False))
+
 
 if __name__ == "__main__":
     unittest.main()

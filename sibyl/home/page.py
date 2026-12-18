@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import html
 import secrets
 from datetime import date, datetime
 
@@ -21,6 +22,20 @@ from sibyl.shell.base import WorkspaceBase
 def daily_index(n: int, salt: str, day: date | None = None) -> int:
     d = (day or date.today()).isoformat()
     return int(hashlib.sha256(f"{salt}:{d}".encode()).hexdigest(), 16) % n
+
+
+def _hold_height(label, text: str, lines: int) -> None:
+    """Give a wrapped label at least `lines` lines, or more if `text` needs them at its current width.
+
+    Called with the final reading before an animation starts, so the space is there when the text lands.
+    """
+    need = label.fontMetrics().lineSpacing() * lines + 4
+    if text and label.width() > 50:
+        old = label.text()
+        label.setText(text)
+        need = max(need, label.heightForWidth(label.width()))
+        label.setText(old)
+    label.setMinimumHeight(need)
 
 
 class HomeWorkspace(WorkspaceBase):
@@ -160,41 +175,69 @@ class HomeWorkspace(WorkspaceBase):
         self.tarot_widgets = [TarotCard() for _ in range(3)]
         self.tarot_text = [ui.label("", "Muted", wrap=True) for _ in range(3)]
         for lab in self.tarot_text:
-            # Room for three lines under every card, so a longer meaning doesn't shrink its card.
+            # Room for six lines under every card (name, keywords, meaning), so a longer one doesn't shrink its card.
             lab.setAlignment(Qt.AlignLeft | Qt.AlignTop)
-            lab.setMinimumHeight(lab.fontMetrics().lineSpacing() * 3 + 4)
+            _hold_height(lab, "", self._tarot_text_lines)
         row = ui.hbox(spacing=12)
         for i in range(3):
             col = ui.vbox(ui.label(content.POSITIONS[i], "Faint"), self.tarot_widgets[i], self.tarot_text[i], spacing=6)
             row.addLayout(col, 1)
         card.add(row)
+        self.deck_choice = ui.Segmented(list(content.DECKS.items()), self.tarot_deck_id())
+        self.deck_choice.setToolTip("Oswald Wirth (Paris, 1889) has the 22 major arcana only, so it draws from those.")
+        self.deck_choice.changed.connect(self.set_tarot_deck)
+        card.add_action(self.deck_choice)
         card.add_action(ui.button("Draw", "sparkle", self.draw_tarot))
         return card
 
+    _tarot_text_lines = 6
+
+    def tarot_deck_id(self) -> str:
+        deck = self.state.get("deck")
+        return deck if deck in content.DECKS else "rider-waite-smith"
+
+    def set_tarot_deck(self, deck):
+        if deck not in content.DECKS or deck == self.tarot_deck_id():
+            return
+        self.state.set("deck", deck)
+        self.draw_tarot()
+
     def draw_tarot(self, save=True, animate=True):
-        deck = content.tarot_deck()
+        pool = content.deck_pool(self.tarot_deck_id())
         picks = []
         while len(picks) < 3:
-            i = secrets.randbelow(len(deck))
+            i = secrets.randbelow(pool)
             if i not in [p[0] for p in picks]:
                 picks.append((i, secrets.randbelow(4) == 0))
         self._show_tarot(picks, animate=animate)
         if save:
             self._save_draw("tarot", picks)
 
+    def _tarot_text(self, card, rev, deck) -> str:
+        title = content.deck_titles(deck).get(card["id"]) if deck != "rider-waite-smith" else ""
+        head = f"<b>{html.escape(card['name'])}</b>{' (reversed)' if rev else ''}"
+        if title:
+            head += f" · <i>{html.escape(title)}</i>"
+        keywords = card.get("keywords_reversed" if rev else "keywords_upright") or []
+        kw = f"<br><i>{html.escape(' · '.join(keywords[:3]))}</i>" if keywords else ""
+        return f"{head}{kw}<br>{html.escape(card['reversed'] if rev else card['upright'])}"
+
     def _show_tarot(self, picks, animate=False):
-        deck = content.tarot_deck()
+        deck_cards = content.tarot_deck()
+        deck = self.tarot_deck_id()
         for slot, (i, rev) in enumerate(picks):
-            c = deck[i]
-            text = f"<b>{c['name']}{' (reversed)' if rev else ''}</b><br>{c['reversed'] if rev else c['upright']}"
+            c = deck_cards[i]
+            text = self._tarot_text(c, rev, deck)
             label = self.tarot_text[slot]
             if animate:
                 # Shuffle together, then turn the cards over left to right; each meaning appears as its card lands.
+                _hold_height(label, text, self._tarot_text_lines)
                 label.setText("")
-                self.tarot_widgets[slot].reveal(c, rev, content.POSITIONS[slot], flip_at=1.3 + slot * 0.35,
+                self.tarot_widgets[slot].reveal(c, rev, content.POSITIONS[slot], deck, flip_at=1.3 + slot * 0.35,
                                                 on_done=lambda lab=label, tx=text: lab.setText(tx))
             else:
-                self.tarot_widgets[slot].set_card(c, rev, content.POSITIONS[slot])
+                self.tarot_widgets[slot].set_card(c, rev, content.POSITIONS[slot], deck)
+                _hold_height(label, text, self._tarot_text_lines)
                 label.setText(text)
 
     # runes ---------------------------------------------------------------
@@ -203,33 +246,41 @@ class HomeWorkspace(WorkspaceBase):
         self.stones = [RuneStone() for _ in range(3)]
         self.rune_text = ui.label("Cast the stones to read them.", "Muted", wrap=True)
         self.rune_text.setAlignment(Qt.AlignLeft | Qt.AlignTop)
-        self.rune_text.setMinimumHeight(self.rune_text.fontMetrics().lineSpacing() * 3 + 4)
+        _hold_height(self.rune_text, "", 6)
         card.add(ui.hbox(*self.stones), self.rune_text)
         card.add_action(ui.button("Cast", "sparkle", self.cast_runes))
         return card
 
     def cast_runes(self, save=True, animate=True):
-        idx = []
-        while len(idx) < 3:
+        picks = []
+        while len(picks) < 3:
             i = secrets.randbelow(len(content.RUNES))
-            if i not in idx:
-                idx.append(i)
-        self._show_runes(idx, animate=animate)
+            if i not in [p[0] for p in picks]:
+                # Only runes that look different upside down can fall reversed (merkstave).
+                picks.append((i, content.rune_reversible(content.RUNES[i]) and secrets.randbelow(4) == 0))
+        self._show_runes(picks, animate=animate)
         if save:
-            self._save_draw("runes", idx)
+            self._save_draw("runes", picks)
 
-    def _show_runes(self, idx, animate=False):
+    def _show_runes(self, picks, animate=False):
+        picks = [(p, False) if isinstance(p, int) else (p[0], bool(p[1])) for p in picks]  # 1.0.3 saved bare indexes
         lines = []
-        for slot, i in enumerate(idx):
+        for slot, (i, rev) in enumerate(picks):
             rune = content.RUNES[i]
-            lines.append(f"<b>{content.POSITIONS[slot]}: {rune[0]}</b> ({rune[2]}) — {rune[3]}")
+            rev = rev and content.rune_reversible(rune)
+            _, meaning = content.rune_reading(rune, rev)
+            literal = (content.rune_meanings().get(content.rune_id(rune)) or {}).get("literal_meaning") or rune[2]
+            lines.append(f"<b>{content.POSITIONS[slot]}: {rune[0]}</b>{' (reversed)' if rev else ''}"
+                         f" · <i>{html.escape(literal)}</i> — {html.escape(meaning)}")
             if animate:
                 # Tumble together, then turn the stones over left to right; the reading appears with the last one.
-                last = slot == len(idx) - 1
-                self.stones[slot].reveal(rune, seed=slot + 1, flip_at=1.15 + slot * 0.3,
+                last = slot == len(picks) - 1
+                self.stones[slot].reveal(rune, rev, seed=slot + 1, flip_at=1.15 + slot * 0.3,
                                          on_done=(lambda: self.rune_text.setText("<br>".join(lines))) if last else None)
             else:
-                self.stones[slot].set_rune(rune)
+                self.stones[slot].set_rune(rune, rev)
+        # Size the reading's space before the stones land, so the card doesn't jump when the text appears.
+        _hold_height(self.rune_text, "<br>".join(lines), 6)
         if animate:
             self.rune_text.setText("Casting…")
         else:

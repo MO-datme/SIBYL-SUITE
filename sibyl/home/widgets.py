@@ -135,9 +135,10 @@ def _art(path) -> QPixmap | None:
 class _ScaledArt:
     """Keeps one smoothly scaled copy of an image for the widget's current size and screen scale."""
 
-    def __init__(self):
+    def __init__(self, fill: bool = False):
         self.key = None
         self.pixmap = None
+        self.mode = Qt.KeepAspectRatioByExpanding if fill else Qt.KeepAspectRatio
 
     def get(self, widget: QWidget, path, w: float, h: float) -> QPixmap | None:
         src = _art(path)
@@ -146,7 +147,7 @@ class _ScaledArt:
         dpr = widget.devicePixelRatioF()
         key = (str(path), round(w), round(h), dpr)
         if key != self.key:
-            pm = src.scaled(max(1, round(w * dpr)), max(1, round(h * dpr)), Qt.KeepAspectRatio, Qt.SmoothTransformation)
+            pm = src.scaled(max(1, round(w * dpr)), max(1, round(h * dpr)), self.mode, Qt.SmoothTransformation)
             pm.setDevicePixelRatio(dpr)
             self.key, self.pixmap = key, pm
         return self.pixmap
@@ -239,22 +240,25 @@ class TarotCard(QWidget):
         self.card: dict | None = None
         self.reversed = False
         self.position = ""
-        self._scaled = _ScaledArt()
-        self._scaled_back = _ScaledArt()
+        self.deck = "rider-waite-smith"
+        # Fill the card shape: the Oswald Wirth scans are a touch narrower than 0.6, so a sliver of margin is cropped.
+        self._scaled = _ScaledArt(fill=True)
+        self._scaled_back = _ScaledArt(fill=True)
         self._reveal = _Reveal(self)
         self.setMinimumSize(120, 200)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
 
-    def set_card(self, card, reversed_, position):
+    def set_card(self, card, reversed_, position, deck="rider-waite-smith"):
         self._reveal.stop()
-        self.card, self.reversed, self.position = card, reversed_, position
+        self.card, self.reversed, self.position, self.deck = card, reversed_, position, deck
         name = card["name"] + (" (reversed)" if reversed_ else "")
         self.setToolTip(name)
         self.setAccessibleName(f"{position}: {name}" if position else name)
         self.update()
 
-    def reveal(self, card, reversed_, position, shuffle=1.1, flip_at=1.3, flip=0.55, on_done=None):
-        self.set_card(card, reversed_, position)
+    def reveal(self, card, reversed_, position, deck="rider-waite-smith", shuffle=1.1, flip_at=1.3, flip=0.55,
+               on_done=None):
+        self.set_card(card, reversed_, position, deck)
         self._reveal.run(shuffle, flip_at, flip, on_done)
 
     def _geometry(self):
@@ -270,7 +274,7 @@ class TarotCard(QWidget):
         p.setRenderHint(QPainter.SmoothPixmapTransform)
         r = self._geometry()
         w, h = r.width(), r.height()
-        face = self._scaled.get(self, content.tarot_image(self.card), w, h) if self.card else None
+        face = self._scaled.get(self, content.tarot_image(self.card, self.deck), w, h) if self.card else None
         back = self._scaled_back.get(self, content.tarot_back(), w, h)
         if (face if self.card else back) is None:
             self._paint_drawn(p, t, r, w)
@@ -379,6 +383,7 @@ class RuneStone(QWidget):
     def __init__(self):
         super().__init__()
         self.rune = None
+        self.reversed = False
         self._scaled = _ScaledArt()
         self._scaled_blank = _ScaledArt()
         self._reveal = _Reveal(self)
@@ -386,15 +391,16 @@ class RuneStone(QWidget):
         self.setMinimumSize(90, 110)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
 
-    def set_rune(self, rune):
+    def set_rune(self, rune, reversed_=False):
         self._reveal.stop()
-        self.rune = rune
-        self.setToolTip(f"{rune[0]} ({rune[1]})")
-        self.setAccessibleName(rune[0])
+        self.rune, self.reversed = rune, reversed_
+        name = f"{rune[0]}{' (reversed)' if reversed_ else ''}"
+        self.setToolTip(f"{name} {rune[1]}")
+        self.setAccessibleName(name)
         self.update()
 
-    def reveal(self, rune, seed=0, shake=1.0, flip_at=1.15, flip=0.5, on_done=None):
-        self.set_rune(rune)
+    def reveal(self, rune, reversed_=False, seed=0, shake=1.0, flip_at=1.15, flip=0.5, on_done=None):
+        self.set_rune(rune, reversed_)
         self.seed = seed
         self._reveal.run(shake, flip_at, flip, on_done)
 
@@ -404,7 +410,7 @@ class RuneStone(QWidget):
         p.setRenderHint(QPainter.Antialiasing)
         p.setRenderHint(QPainter.SmoothPixmapTransform)
         bw, bh = self.width() - 12, self.height() - 22
-        face = self._scaled.get(self, content.rune_image(self.rune), bw, bh) if self.rune else None
+        face = self._scaled.get(self, content.rune_image(self.rune, self.reversed), bw, bh) if self.rune else None
         blank = self._scaled_blank.get(self, content.rune_image(("blank",)), bw, bh)
         if face is None:
             self._paint_drawn(p, t)
@@ -475,6 +481,10 @@ class RuneStone(QWidget):
             f.setPointSizeF(s * 0.34)
             p.setFont(f)
             p.setPen(QColor("#F2D58A"))
+            if self.reversed:
+                p.translate(r.center())
+                p.rotate(180)
+                p.translate(-r.center())
             p.drawText(r, Qt.AlignCenter, self.rune[1])
 
 
