@@ -58,9 +58,8 @@ class VideoWorkspace(WorkspaceBase):
 
     def __init__(self, shell=None):
         super().__init__(shell)
-        self.prefs = Settings("video", {"resume": True, "positions": {}, "profile": "av1", "quality": {},
-                                        "preset": {}, "audio": "copy", "container": "mkv", "out_dir": "",
-                                        "tidy": True, "volume": 0.8})
+        self.prefs = Settings("video", {"resume": True, "positions": {}, "out_dir": "", "tidy": True,
+                                        "volume": 0.8})
         self.bridge = Bridge()
         self.bridge.job_updated.connect(self._job_updated)
         self.runner = jobs.QueueRunner(lambda j: self.bridge.job_updated.emit(j))
@@ -75,7 +74,7 @@ class VideoWorkspace(WorkspaceBase):
         page.add(self.tabs, stretch=1)
         self.setAcceptDrops(True)
         self._refresh_queue()
-        QTimer.singleShot(0, self._fill_profiles)
+        QTimer.singleShot(0, self._check_encoder)
 
     # ================================================================= player
     def _player_tab(self):
@@ -155,6 +154,8 @@ class VideoWorkspace(WorkspaceBase):
             lambda s: self.play_btn.setIcon(icon("pause" if s == QMediaPlayer.PlayingState else "play", "#FFFFFF")))
         self.media.mediaStatusChanged.connect(self._status)
         self.media.errorOccurred.connect(lambda _e, m: ui.toast(f"Cannot play: {m}", 6000))
+        self._frames_seen = False
+        self.surface.video.videoSink().videoFrameChanged.connect(self._frame_arrived)
         self.current_file = ""
         self.ext_sub: SubtitleTrack | None = None
         self.ab = [None, None]
@@ -195,6 +196,7 @@ class VideoWorkspace(WorkspaceBase):
         self.surface.sub.clear()
         self.ab = [None, None]
         self.ab_btn.setText("A–B")
+        self._frames_seen = False
         self.media.setSource(QUrl.fromLocalFile(f))
         pos = start_ms
         if pos is None and self.prefs.get("resume"):
@@ -208,9 +210,29 @@ class VideoWorkspace(WorkspaceBase):
             if os.path.exists(stem + ext):
                 self._load_sub(stem + ext, quiet=True)
                 break
-        run_async(lambda: probe(f), lambda info: self.info_label.setText(
-            f"{os.path.basename(f)} · {info.summary()}" + (" · HDR shown without tone mapping may look washed out"
-                                                            if info.hdr else "")) if self.current_file == f else None)
+        run_async(lambda: probe(f), lambda info: self._probed(f, info))
+
+    def _probed(self, f, info):
+        if self.current_file != f:
+            return
+        self.info_label.setText(f"{os.path.basename(f)} · {info.summary()}" +
+                                (" · HDR shown without tone mapping may look washed out" if info.hdr else ""))
+        if info.video and info.video.codec == "av1":
+            QTimer.singleShot(4000, lambda: self._check_av1_picture(f))
+
+    def _frame_arrived(self, frame):
+        if frame.isValid():
+            self._frames_seen = True
+
+    def _check_av1_picture(self, f):
+        """Qt's own FFmpeg decodes AV1 only on graphics chips that support it; say so instead of a black screen."""
+        if (self.current_file != f or self._frames_seen or self.media.position() < 1000
+                or self.media.playbackState() != QMediaPlayer.PlayingState):
+            return
+        msg = ("This computer can't show AV1 video inside Sibyl: its graphics chip has no AV1 decoder (NVIDIA RTX 30, "
+               "AMD RX 6000, Intel 11th-gen and newer have one). The sound still plays. VLC plays AV1 on any computer.")
+        self.info_label.setText(f"{os.path.basename(f)} · {msg}")
+        ui.toast(msg, 12000)
 
     def _status(self, s):
         if s in (QMediaPlayer.LoadedMedia, QMediaPlayer.BufferedMedia) and getattr(self, "_pending_pos", 0):
@@ -394,50 +416,24 @@ class VideoWorkspace(WorkspaceBase):
         hh.setSectionResizeMode(2, QHeaderView.Stretch)
         self.cv_info: dict[str, object] = {}
 
-        self.profile = QComboBox()
-        self.profile_note = ui.label("", "Muted", wrap=True)
-        self.quality = QSlider(Qt.Horizontal)
-        self.quality_label = ui.label("", "Faint")
-        self.preset = QComboBox()
-        self.audio_mode = QComboBox()
-        for k, v in jobs.AUDIO_MODES.items():
-            self.audio_mode.addItem(v, k)
-        self.audio_mode.setCurrentIndex(max(0, self.audio_mode.findData(self.prefs.get("audio"))))
-        self.container = QComboBox()
-        for k, v in jobs.CONTAINERS.items():
-            self.container.addItem(v, k)
-        self.container.setCurrentIndex(max(0, self.container.findData(self.prefs.get("container"))))
+        self.recipe_note = ui.label(jobs.recipe_text(), "Muted", wrap=True)
         self.out_dir = QLineEdit(self.prefs.get("out_dir"))
         self.out_dir.setPlaceholderText("Same folder as each source")
         self.tidy = QCheckBox("Tidy names (Show - S01E02, Film (2019))")
         self.tidy.setChecked(bool(self.prefs.get("tidy")))
         self.est_label = ui.label("", "Muted", wrap=True)
-        self.profile.currentIndexChanged.connect(self._profile_changed)
-        self.quality.valueChanged.connect(self._quality_changed)
-        for wdg in (self.container, self.audio_mode):
-            wdg.currentIndexChanged.connect(lambda _: self._refresh_names())
         self.tidy.toggled.connect(lambda _: self._refresh_names())
         self.out_dir.textChanged.connect(lambda _: self._refresh_names())
 
-        settings = ui.Card("How to convert")
+        settings = ui.Card("Shrink")
         grid = QGridLayout()
         grid.setHorizontalSpacing(12)
-        grid.addWidget(ui.label("Profile"), 0, 0)
-        grid.addWidget(self.profile, 0, 1, 1, 3)
-        grid.addWidget(self.profile_note, 1, 1, 1, 3)
-        grid.addWidget(ui.label("Quality"), 2, 0)
-        grid.addWidget(self.quality, 2, 1, 1, 2)
-        grid.addWidget(self.quality_label, 2, 3)
-        grid.addWidget(ui.label("Speed"), 3, 0)
-        grid.addWidget(self.preset, 3, 1)
-        grid.addWidget(ui.label("Audio"), 4, 0)
-        grid.addWidget(self.audio_mode, 4, 1)
-        grid.addWidget(ui.label("Container"), 5, 0)
-        grid.addWidget(self.container, 5, 1)
-        grid.addWidget(ui.label("Save to"), 6, 0)
-        grid.addWidget(self.out_dir, 6, 1, 1, 2)
-        grid.addWidget(ui.button("Browse…", "folder", self._pick_out), 6, 3)
-        grid.addWidget(self.tidy, 7, 1, 1, 3)
+        grid.addWidget(ui.label("Output"), 0, 0)
+        grid.addWidget(self.recipe_note, 0, 1, 1, 3)
+        grid.addWidget(ui.label("Save to"), 1, 0)
+        grid.addWidget(self.out_dir, 1, 1, 1, 2)
+        grid.addWidget(ui.button("Browse…", "folder", self._pick_out), 1, 3)
+        grid.addWidget(self.tidy, 2, 1, 1, 3)
         grid.setColumnStretch(2, 1)
         settings.add(grid)
         settings.add(ui.hbox(ui.button("Estimate size", "target", self.estimate,
@@ -457,51 +453,13 @@ class VideoWorkspace(WorkspaceBase):
         w.setLayout(ui.vbox(split, margins=(0, 12, 0, 0)))
         return w
 
-    def _fill_profiles(self):
-        def work():
-            av = jobs.available_profiles()
-            return {k: v for k, v in av.items() if not v.get("gpu") or jobs.gpu_works(k)}
+    def _check_encoder(self):
+        def done(ok):
+            if not ok:
+                self.recipe_note.setText(jobs.recipe_text() + "<br><b>Your FFmpeg has no AV1 (SVT-AV1) or Opus "
+                                         "encoder. Install FFmpeg from Settings › Components.</b>")
 
-        def done(av):
-            self.profile.clear()
-            if not av:
-                self.profile.addItem("FFmpeg not found — see Settings › Components", None)
-                return
-            for k, v in av.items():
-                self.profile.addItem(v["label"], k)
-            self.profile.setCurrentIndex(max(0, self.profile.findData(self.prefs.get("profile"))))
-            self._profile_changed()
-
-        run_async(work, done)
-
-    def _profile_changed(self, *_):
-        key = self.profile.currentData()
-        if not key:
-            return
-        spec = jobs.PROFILES[key]
-        flag, lo, hi, default = spec["q"]
-        self.quality.blockSignals(True)
-        self.quality.setRange(lo, hi)
-        self.quality.setInvertedAppearance(True)
-        self.quality.setValue(int(self.prefs.get("quality").get(key, default)))
-        self.quality.blockSignals(False)
-        self._quality_changed(self.quality.value())
-        self.preset.clear()
-        self.preset.addItems(spec["presets"])
-        self.preset.setCurrentText(self.prefs.get("preset").get(key, spec["preset"]))
-        self.profile_note.setText(spec["note"])
-        self._refresh_names()
-
-    def _quality_changed(self, v):
-        key = self.profile.currentData()
-        if not key:
-            return
-        spec = jobs.PROFILES[key]
-        lo, hi, default = spec["q"][1:]
-        frac = (v - lo) / (hi - lo)
-        words = ("near-lossless, large" if frac < 0.2 else "very high quality" if frac < 0.4 else
-                 "balanced" if frac < 0.6 else "small, visible softening" if frac < 0.8 else "smallest, lower quality")
-        self.quality_label.setText(f"{spec['q'][0].lstrip('-')} {v} · {words}" + (" (default)" if v == default else ""))
+        run_async(lambda: bool(tools.ffmpeg_path()) and jobs.encoder_available(), done)
 
     def _pick_out(self):
         d = QFileDialog.getExistingDirectory(self, "Save converted videos in", self.out_dir.text())
@@ -554,35 +512,17 @@ class VideoWorkspace(WorkspaceBase):
             self.cv_files.removeRow(r)
 
     def _refresh_names(self):
-        key = self.profile.currentData()
-        if not key:
-            return
-        codec = jobs.PROFILES[key]["codec"]
         for r in range(self.cv_files.rowCount()):
             f = self.cv_files.item(r, 0).data(Qt.UserRole)
-            out = jobs.output_path(f, self.out_dir.text().strip(), self.container.currentData(), codec,
-                                   self.tidy.isChecked())
+            out = jobs.output_path(f, self.out_dir.text().strip(), self.tidy.isChecked())
             self.cv_files.setItem(r, 2, QTableWidgetItem(out.name))
 
     def _make_job(self, f) -> jobs.Job | None:
-        key = self.profile.currentData()
-        if not key:
-            return None
-        codec = jobs.PROFILES[key]["codec"]
-        dst = jobs.output_path(f, self.out_dir.text().strip(), self.container.currentData(), codec,
-                               self.tidy.isChecked())
-        return jobs.Job(f, str(dst), key, self.quality.value(), self.preset.currentText(),
-                        self.audio_mode.currentData(), self.container.currentData())
+        dst = jobs.output_path(f, self.out_dir.text().strip(), self.tidy.isChecked())
+        return jobs.Job(f, str(dst))
 
     def _save_choices(self):
-        key = self.profile.currentData()
-        q = self.prefs.get("quality")
-        q[key] = self.quality.value()
-        p = self.prefs.get("preset")
-        p[key] = self.preset.currentText()
-        self.prefs.update(profile=key, quality=q, preset=p, audio=self.audio_mode.currentData(),
-                          container=self.container.currentData(), out_dir=self.out_dir.text().strip(),
-                          tidy=self.tidy.isChecked())
+        self.prefs.update(out_dir=self.out_dir.text().strip(), tidy=self.tidy.isChecked())
 
     def add_to_queue(self):
         rows = sorted({i.row() for i in self.cv_files.selectedIndexes()}) or list(range(self.cv_files.rowCount()))
@@ -627,7 +567,7 @@ class VideoWorkspace(WorkspaceBase):
     def _queue_tab(self):
         w = QWidget()
         self.q_table = QTableWidget(0, 5)
-        self.q_table.setHorizontalHeaderLabels(["Video", "Profile", "Progress", "Status", "Result"])
+        self.q_table.setHorizontalHeaderLabels(["Video", "Output", "Progress", "Status", "Result"])
         self.q_table.verticalHeader().hide()
         self.q_table.verticalHeader().setDefaultSectionSize(34)
         self.q_table.setShowGrid(False)
@@ -670,8 +610,7 @@ class VideoWorkspace(WorkspaceBase):
             it.setData(Qt.UserRole, j.id)
             it.setToolTip(f"{j.src}\n→ {j.dst}")
             self.q_table.setItem(r, 0, it)
-            spec = jobs.PROFILES.get(j.profile, {})
-            self.q_table.setItem(r, 1, QTableWidgetItem(f"{spec.get('codec', j.profile)} q{j.quality} · {j.container.upper()}"))
+            self.q_table.setItem(r, 1, QTableWidgetItem(f"{jobs.CODEC} {jobs.MAX_SHORT_SIDE}p · {j.container.upper()}"))
             bar = QProgressBar()
             bar.setRange(0, 1000)
             bar.setValue(int(j.progress * 1000))
@@ -693,7 +632,7 @@ class VideoWorkspace(WorkspaceBase):
         item.setToolTip(j.message)
         self.q_table.setItem(r, 3, item)
         self.q_table.setItem(r, 4, QTableWidgetItem(
-            f"{tools.human_size(j.out_size)} ({j.saving()})" if j.status == "done" else ""))
+            f"{tools.human_size(j.out_size)} ({j.saving()})" if j.status == "done" and j.out_size else ""))
 
     def _job_updated(self, job):
         ids = [self.q_table.item(r, 0).data(Qt.UserRole) for r in range(self.q_table.rowCount())]
@@ -802,10 +741,10 @@ class VideoWorkspace(WorkspaceBase):
                  f"OS: {platform.platform()}", f"FFmpeg: {tools.ffmpeg_path()} · {tools.ffmpeg_version()}",
                  f"FFprobe: {tools.ffprobe_path()}",
                  "Encoders: " + ", ".join(sorted(e for e in tools.encoders() if any(
-                     x in e for x in ("av1", "265", "264", "hevc", "opus", "aac"))))]
+                     x in e for x in ("av1", "opus"))))]
         j = self._selected_job()
         if j:
-            lines += [f"Job: {j.src} → {j.dst}", f"Profile: {j.profile} q{j.quality} preset {j.preset} audio {j.audio}",
+            lines += [f"Job: {j.src} → {j.dst}", f"Recipe: {jobs.CODEC} crf {jobs.CRF} preset {jobs.PRESET}, {jobs.MAX_SHORT_SIDE}p max, Opus",
                       f"Status: {j.status} · {j.message}"]
             if j.log and os.path.exists(j.log):
                 with open(j.log, encoding="utf-8", errors="replace") as fh:
@@ -817,6 +756,9 @@ class VideoWorkspace(WorkspaceBase):
         j = self._selected_job()
         if not j or j.status != "done":
             ui.toast("Choose a finished video.")
+            return
+        if not os.path.exists(j.dst):
+            ui.toast("There is no result to compare: the original was kept because the AV1 copy was not smaller.")
             return
         self.compare_file = j.src
         self.open_file(j.dst)

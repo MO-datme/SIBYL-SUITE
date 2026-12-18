@@ -16,7 +16,7 @@ from sibyl.core.icons import icon
 from sibyl.core.store import Settings
 from sibyl.core.worker import run_async
 from sibyl.music import covers
-from sibyl.music.convert import FORMATS, Converter, make_plan
+from sibyl.music.convert import ENCODER, STEREO_KBPS, Converter, make_plan
 from sibyl.music.library import Library, Track, album_cover_cache
 from sibyl.music.models import COLUMNS, TrackFilter, TrackModel
 from sibyl.music.player import Player
@@ -184,8 +184,8 @@ class MusicWorkspace(WorkspaceBase):
         self.player = Player(self.library)
         self.playlists = Playlists()
         self.cover_store = covers.CoverStore()
-        self.prefs = Settings("music", {"convert_src": "", "convert_dst": "", "convert_fmt": "opus",
-                                        "convert_q": "", "convert_layout": "tags", "tab": 0})
+        self.prefs = Settings("music", {"convert_src": "", "convert_dst": "",
+                                        "convert_layout": "tags", "tab": 0})
         self.all_tracks: list[Track] = []
         self.by_path: dict[str, Track] = {}
 
@@ -344,23 +344,18 @@ class MusicWorkspace(WorkspaceBase):
 
     def _convert_tab(self):
         w = QWidget()
-        card = ui.Card("Convert a folder", "Makes a separate copy of your music in another format. Sources are only "
-                                           "read; existing outputs are skipped, never overwritten.")
+        card = ui.Card("Convert a folder", f"Makes a smaller copy of your music as Opus ({STEREO_KBPS} kb/s), with "
+                                           "one small cover.jpg per album folder. Files that would not get smaller are copied "
+                                           "as they are. Sources are only read; existing outputs are skipped, never "
+                                           "overwritten.")
         self.cv_src = QLineEdit(self.prefs.get("convert_src"))
         self.cv_dst = QLineEdit(self.prefs.get("convert_dst"))
-        self.cv_fmt = QComboBox()
-        for k, v in FORMATS.items():
-            self.cv_fmt.addItem(v["label"], k)
-        self.cv_fmt.setCurrentIndex(max(0, self.cv_fmt.findData(self.prefs.get("convert_fmt"))))
-        self.cv_q = QComboBox()
         self.cv_layout = QComboBox()
         self.cv_layout.addItem("Artist / Album / 01 Title", "tags")
         self.cv_layout.addItem("Same folders as the source", "mirror")
         self.cv_layout.setCurrentIndex(max(0, self.cv_layout.findData(self.prefs.get("convert_layout"))))
         self.cv_covers = QCheckBox("Give albums without art a designed cover")
         self.cv_covers.setChecked(True)
-        self.cv_fmt.currentIndexChanged.connect(self._fmt_changed)
-        self._fmt_changed()
         pick_src = ui.button("Browse…", "folder", lambda: self._pick(self.cv_src))
         pick_dst = ui.button("Browse…", "folder", lambda: self._pick(self.cv_dst))
         self.cv_plan_btn = ui.button("Preview", "eye", self.convert_preview)
@@ -370,8 +365,7 @@ class MusicWorkspace(WorkspaceBase):
         self.cv_prog = QProgressBar()
         self.cv_status = ui.label("", "Muted", wrap=True)
         card.add(ui.hbox(ui.label("From"), self.cv_src, pick_src), ui.hbox(ui.label("To    "), self.cv_dst, pick_dst),
-                 ui.hbox(ui.label("Format"), self.cv_fmt, ui.label("Quality"), self.cv_q, ui.label("Names"),
-                         self.cv_layout, "stretch"),
+                 ui.hbox(ui.label("Names"), self.cv_layout, "stretch"),
                  ui.hbox(self.cv_covers, "stretch", self.cv_plan_btn, self.cv_go, self.cv_stop),
                  self.cv_prog, self.cv_status)
         self.cv_table = QTableWidget(0, 3)
@@ -817,16 +811,6 @@ class MusicWorkspace(WorkspaceBase):
         self._refresh_queue()
 
     # --------------------------------------------------------------- converter
-    def _fmt_changed(self):
-        spec = FORMATS[self.cv_fmt.currentData()]
-        self.cv_q.clear()
-        self.cv_q.addItems(spec["qualities"])
-        q = self.prefs.get("convert_q")
-        self.cv_q.setCurrentText(q if q in spec["qualities"] else spec["default"])
-        if tools.ffmpeg_path() and spec["encoder"] not in tools.encoders():
-            self.cv_status.setText(f"Your FFmpeg has no {spec['encoder']} encoder; choose another format.") \
-                if hasattr(self, "cv_status") else None
-
     def _pick(self, edit):
         d = QFileDialog.getExistingDirectory(self, "Choose a folder", edit.text())
         if d:
@@ -837,8 +821,10 @@ class MusicWorkspace(WorkspaceBase):
         if not (src and dst and os.path.isdir(src)):
             ui.toast("Choose an existing source folder and a destination folder.")
             return
-        self.prefs.update(convert_src=src, convert_dst=dst, convert_fmt=self.cv_fmt.currentData(),
-                          convert_q=self.cv_q.currentText(), convert_layout=self.cv_layout.currentData())
+        if tools.ffmpeg_path() and ENCODER not in tools.encoders():
+            self.cv_status.setText("Your FFmpeg has no Opus encoder. Install FFmpeg from Settings › Components.")
+            return
+        self.prefs.update(convert_src=src, convert_dst=dst, convert_layout=self.cv_layout.currentData())
         self.cv_status.setText("Reading tags…")
         self.cv_plan_btn.setEnabled(False)
 
@@ -854,7 +840,7 @@ class MusicWorkspace(WorkspaceBase):
             self.cv_plan_btn.setEnabled(True)
             self.cv_status.setText(str(e))
 
-        run_async(lambda: make_plan(Path(src), Path(dst), self.cv_fmt.currentData(), self.cv_layout.currentData()),
+        run_async(lambda: make_plan(Path(src), Path(dst), self.cv_layout.currentData()),
                   done, fail)
 
     def _show_plan(self):
@@ -876,7 +862,7 @@ class MusicWorkspace(WorkspaceBase):
             ui.toast("Nothing to convert.")
             return
         cover_for = self._designed_cover if self.cv_covers.isChecked() else None
-        self.converter = Converter(self.cv_fmt.currentData(), self.cv_q.currentText(), cover_for)
+        self.converter = Converter(cover_for)
         self.cv_go.setEnabled(False)
         self.cv_stop.setEnabled(True)
         self.cv_prog.setRange(0, len(self.plan.todo))
@@ -894,7 +880,10 @@ class MusicWorkspace(WorkspaceBase):
             self._show_plan()
             ok = sum(j.status == "done" for j in plan.jobs)
             bad = sum(j.status == "failed" for j in plan.jobs)
-            self.cv_status.setText(f"Finished: {ok} converted, {bad} failed.")
+            before = sum(os.path.getsize(j.src) for j in plan.jobs if j.status == "done" and os.path.exists(j.src))
+            after = sum(os.path.getsize(j.dst) for j in plan.jobs if j.status == "done" and os.path.exists(j.dst))
+            saved = f" {tools.human_size(before)} became {tools.human_size(after)}." if before else ""
+            self.cv_status.setText(f"Finished: {ok} converted, {bad} failed.{saved}")
             self.plan = None
             ui.toast(f"Conversion finished: {ok} converted, {bad} failed.")
 

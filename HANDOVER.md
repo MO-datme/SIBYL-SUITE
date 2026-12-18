@@ -11,8 +11,8 @@ It has eight workspaces in one window:
 | Workspace | Package | What it does |
 |---|---|---|
 | Home | `sibyl/home` | Greeting, Latin word of the day (with IPA and speech), orrery and moon phase, tarot, runes, the **Plate Vault** rotating ASCII statues, market and forecast glances, a Latin saying |
-| Music | `sibyl/music` | Library (SQLite), playlists (JSON plus M3U), shuffle bags and repeat modes, hold-to-fast-forward, converter (Opus/MP3/AAC/Vorbis/FLAC), cover designer, MusicBrainz/Cover Art Archive lookup |
-| Video | `sibyl/video` | Player with subtitles, A–B loop, frame step, compare. AV1/HEVC/H.264 and GPU encode queue with logs, estimates and tidy names. HDR detection |
+| Music | `sibyl/music` | Library (SQLite), playlists (JSON plus M3U), shuffle bags and repeat modes, hold-to-fast-forward, one-click converter (Opus 80 kb/s, one cover per album folder), cover designer, MusicBrainz/Cover Art Archive lookup |
+| Video | `sibyl/video` | Player with subtitles, A–B loop, frame step, compare. One-click AV1 (720p/30 fps max) + Opus encode queue with logs, estimates and tidy names. HDR detection |
 | Markets | `sibyl/markets` | Watchlist, 1–9 chart grid, line/candles, SMA/EMA/RSI/Bollinger, several data providers with fallback, cooldowns and a disk cache, CSV import/export |
 | Forecast | `sibyl/forecast` | Local LLM (LM Studio or any OpenAI-compatible server on localhost), RSS evidence, outlooks, questions, ledger with Brier/log-loss/calibration, `.ics` calendar export, gloom index |
 | Passphrase | `sibyl/keys` | DICEKEY signature (≈44.33 bits, rerolls per part), EFF passphrases, passwords, a clipboard that clears after 60 s |
@@ -112,7 +112,8 @@ Verified in a Linux container (offscreen Qt):
 3. **Live market providers** (Coinbase, Kraken, Bitstamp, CoinGecko, Frankfurter, Stooq, Tiingo, Alpha Vantage,
    Twelve Data, Yahoo as opt-in) and live RSS feeds. The development sandbox blocked those hosts, so they were tested
    only with mocks.
-4. **GPU encoders** (NVENC, QSV, AMF, VAAPI). `video/jobs.gpu_works` test-encodes before offering them.
+4. **AV1 playback on real hardware.** PySide6's FFmpeg decodes AV1 only through the GPU. The "can't show AV1"
+   warning (no video frames 4 s into playback) was tested only offscreen, where no frames arrive at all.
 5. QtTextToSpeech needs a system voice. On Fedora: `speech-dispatcher` and `espeak-ng`.
 
 ## 7. Known gaps and ideas
