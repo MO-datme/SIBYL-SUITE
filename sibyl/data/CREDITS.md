@@ -1,5 +1,15 @@
 # Bundled data
 
+`orrery/128`, `orrery/256`, `orrery/512` are the ten Gilded Orrery sprites (Sun, Moon, Mercury to Neptune) from the
+owner's Gilded Orrery package, unchanged: art generated as one sheet by the package's creator, cut out and cleaned
+of the key-colour fringe by the package's `clean_sprites.py`. Use is subject to that creator's rights.
+
+`fonts/` holds fonts under the SIL Open Font License 1.1 (licence texts beside them): Cinzel (The Cinzel Project
+Authors), Cormorant Garamond (the Cormorant Project Authors; static Medium, Bold and Medium Italic cut from the
+variable font and renamed "Sibyl Cormorant"), UnifrakturMaguntia (j. 'mach' wust, Peter Wiegel; unchanged), Noto
+Sans Symbols and Noto Sans Symbols 2 (The Noto Project Authors). Static Cinzel Regular and Bold were cut from the
+variable font. Sources: github.com/google/fonts.
+
 `eff_large_wordlist.txt` is the EFF Long Wordlist (7,776 words) published by the
 Electronic Frontier Foundation, https://www.eff.org/dice, licensed under
 Creative Commons Attribution 3.0 United States (CC BY 3.0 US).
