@@ -5,8 +5,8 @@ import hashlib
 import secrets
 from datetime import date, datetime
 
-from PySide6.QtCore import QTimer
-from PySide6.QtWidgets import QGridLayout
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtWidgets import QGridLayout, QSizePolicy
 
 from sibyl.core import ui
 from sibyl.core.store import Settings
@@ -44,11 +44,11 @@ class HomeWorkspace(WorkspaceBase):
         grid.addWidget(self._markets_card(), 2, 1)
         grid.addWidget(self._forecast_card(), 2, 2)
         grid.addWidget(self._rune_card(), 3, 0)
-        grid.addWidget(self._saying_card(), 3, 1, 1, 2)
+        grid.addWidget(self._saying_card(), 3, 1)
+        grid.addWidget(self._launch_card(), 3, 2)
         for c in range(3):
             grid.setColumnStretch(c, 1)
         self.page.add(grid)
-        self.page.add(self._launch_row())
         self.page.add("stretch")
         self.clock = QTimer(self, interval=60_000, timeout=self._tick)
         self.clock.start()
@@ -317,21 +317,30 @@ class HomeWorkspace(WorkspaceBase):
     def _saying_card(self):
         latin, english, who = content.SAYINGS[daily_index(len(content.SAYINGS), "saying")]
         card = ui.Card("Saying")
-        card.add(ui.label(f"<span style='font-size:14pt'><i>{latin}</i></span>", wrap=True),
-                 ui.label(english, wrap=True), ui.label(f"— {who}", "Faint"), "stretch")
+        mark = ui.label("\u201C", "QuoteMark")
+        mark.setAlignment(Qt.AlignHCenter | Qt.AlignTop)
+        mark.setFixedHeight(44)  # the glyph sits high in its em box; trim the empty lower half
+        text = ui.label(f"<i>{latin}</i>", "Quote", wrap=True)
+        meaning = ui.label(english, "Muted", wrap=True)
+        source = ui.label(f"— {who}", "Faint")
+        for lab in (text, meaning, source):
+            lab.setAlignment(Qt.AlignHCenter)
+        card.add("stretch", mark, text, meaning, source, "stretch")
         age, name, illum = moon_phase()
         card.add(ui.label(f"Moon: {name.lower()}, {illum * 100:.0f}% lit", "Faint"))
         return card
 
-    def _launch_row(self):
-        tiles = []
-        for ws in registry.WORKSPACES[1:-1]:
+    def _launch_card(self):
+        tiles = QGridLayout()
+        tiles.setSpacing(8)
+        for i, ws in enumerate(registry.WORKSPACES[1:-1]):
             b = ui.button(f"  {ws.title}", ws.icon, lambda k=ws.key: self.shell.open_workspace(k))
             b.setMinimumHeight(44)
+            b.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
             b.setToolTip(ws.blurb)
-            tiles.append(b)
+            tiles.addWidget(b, i // 2, i % 2)
         card = ui.Card("Jump to")
-        card.add(ui.hbox(*tiles))
+        card.add(tiles)
         return card
 
     def activated(self):

@@ -151,6 +151,8 @@ QToolTip {{ background: {t.surface2}; color: {t.text}; border: 1px solid {t.bord
 #Faint {{ color: {t.faint}; font-size: 9pt; }}
 #Big {{ font-size: 26pt; font-weight: 700; }}
 #Huge {{ font-size: 34pt; font-weight: 700; }}
+#Quote {{ font-family: "Georgia", "Noto Serif", "DejaVu Serif", serif; font-size: 17pt; }}
+#QuoteMark {{ color: {t.accent}; font-family: "Georgia", "Noto Serif", "DejaVu Serif", serif; font-size: 48pt; }}
 #Mono {{ font-family: "{mono_font_family()}"; }}
 #Card {{ background: {t.surface}; border: 1px solid {t.border}; border-radius: 12px; }}
 #CardFlat {{ background: {t.surface2}; border: none; border-radius: 10px; }}

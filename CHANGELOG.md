@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.4 — 18 December 2026
+- Home: the bottom row is rebalanced. The Saying card takes one column instead of two, with the Latin line centred
+  in a serif face under an accent quote mark, and *Jump to* moves up beside it as a 2×3 grid of tiles. The page is
+  one row shorter and the Saying card is no longer mostly empty in wide windows.
+- Windows: a failed start is no longer silent. With no console (pythonw or the stand-alone build) the app writes its
+  output and any startup error to `%LOCALAPPDATA%\SibylSuite\launcher-log.txt`, records hard crashes there, and
+  shows the error in a message box with the log's path. The `.bat` launcher now timestamps each start in the log.
+
 ## 1.0.3 — 17 December 2026
 - Linux launcher: when double-clicked with setup still to do, it reopens itself in Konsole (or another terminal)
   so the first-run install is visible, and starts the app when done; startup errors are logged and shown in a

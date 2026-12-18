@@ -19,7 +19,7 @@ It has eight workspaces in one window:
 | Typing | `sibyl/typing_trainer` | Adaptive lessons, Word Sprint, Keyfall, Sentence Lab, progress history |
 | Settings | `sibyl/shell/settings_page.py` | Theme (dark/light plus 5 accents), FFmpeg status and install, data folders, shortcuts, about |
 
-Version: see `sibyl/__init__.py` (1.0.3 at the time of writing).
+Version: see `sibyl/__init__.py` (1.0.4 at the time of writing).
 
 ## 2. Ground rules from the owner (keep to these)
 
@@ -56,7 +56,7 @@ Do not switch back to the full `PySide6` package: it pulls in WebEngine, which i
 ## 4. Tests and checks
 
 ```bash
-SIBYL_OFFLINE=1 QT_QPA_PLATFORM=offscreen python -m unittest tests.test_logic tests.test_gui   # 33 tests, ~10 s
+SIBYL_OFFLINE=1 QT_QPA_PLATFORM=offscreen python -m unittest tests.test_logic tests.test_gui   # 35 tests, ~10 s
 ruff check --select F sibyl tests
 ```
 
@@ -80,6 +80,8 @@ ruff check --select F sibyl tests
   * `net` is the HTTP layer, with `NetError.kind` set to network, http, rate_limited, auth, server, disabled or invalid.
   * `tools` finds FFmpeg (system, or the imageio-ffmpeg fallback), lists encoders, stops process trees and opens paths.
   * `worker.run_async` runs work on QThreadPool.
+  * `crash.run_guarded` wraps startup: with no console it sends output to the launcher log and shows a fatal
+    error in a native (non-Qt) message box. `__main__.py` and `tools/entry.py` go through it.
   * `theme` holds the tokens and QSS. `icons` holds the inline SVG icons.
   * `ui` holds the widget kit: Card, Page, PageHeader, Segmented, Badge, EmptyState, StatTile, FlowLayout and toast.
 * Each workspace splits **logic** (`engine.py`, `db.py`, `jobs.py`, `data.py`, …) from **UI** (`page.py`). Tests
@@ -117,9 +119,7 @@ Verified in a Linux container (offscreen Qt):
 
 * Marble Oracle's animated train "transmission" scene on Home was not rebuilt. The orrery took its place. The owner
   has not said whether they want it, so ask before building it, and remember rule 1.
-* The Home "Saying" card is tall and mostly empty in wide layouts. The grid could be rebalanced.
 * There is no auto-update. Launchers reinstall dependencies only when `requirements.txt` changes.
-* The Windows launcher has no equivalent of the Linux log-and-dialog error path yet. It could use one.
 
 ## 8. Where things came from
 
@@ -128,3 +128,4 @@ Verified in a Linux container (offscreen Qt):
 * The EFF long wordlist is under CC BY 3.0 US. The Plate Vault casts are from SMK Open (CC0). See `sibyl/data/CREDITS.md`.
 * History: 1.0.0 was the full rebuild. 1.0.1 tried procedural marble statues, which the owner rejected. 1.0.2 brought
   in the original Plate Vault. 1.0.3 fixed the Linux launcher's silent double-click.
+  1.0.4 rebalanced the Home bottom row and gave the Windows start an error log and message box.

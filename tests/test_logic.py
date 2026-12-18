@@ -344,3 +344,41 @@ class PlateVault(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StartupErrors(unittest.TestCase):
+    def test_windowless_failure_is_logged_and_reported(self):
+        import sys
+        from unittest import mock
+        from sibyl.core import crash
+        shown = []
+
+        def broken():
+            raise ImportError("DLL load failed while importing QtCore")
+
+        old = sys.stdout, sys.stderr
+        try:
+            sys.stdout = sys.stderr = None  # as under pythonw.exe
+            with mock.patch.object(crash, "show_error", shown.append):
+                self.assertEqual(crash.run_guarded(broken), 1)
+        finally:
+            import faulthandler
+            faulthandler.disable()
+            if sys.stderr is not old[1]:
+                sys.stderr.close()
+            sys.stdout, sys.stderr = old
+        log = crash.log_path().read_text(encoding="utf-8")
+        self.assertIn("starting", log)
+        self.assertIn("DLL load failed", log)
+        self.assertEqual(len(shown), 1)
+        self.assertIn("could not start", shown[0])
+        self.assertIn(str(crash.log_path()), shown[0])
+
+    def test_console_start_is_left_alone(self):
+        from unittest import mock
+        from sibyl.core import crash
+        with mock.patch.object(crash, "show_error") as box:
+            self.assertEqual(crash.run_guarded(lambda: 0), 0)
+            with self.assertRaises(SystemExit):
+                crash.run_guarded(lambda: (_ for _ in ()).throw(SystemExit(2)))
+            box.assert_not_called()

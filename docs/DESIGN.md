@@ -26,7 +26,8 @@ orrery, the Latin word list and the sayings were written or drawn in code for th
 | PASSPHRASE (DICEKEY): three words, alliterating pair, two digits and a symbol, per-part re-roll, 60 s clipboard clear | Passphrase › Signature phrase | Same rules and entropy (44.3 bits), plus classic passphrases and passwords, strength meter and crack-time estimate |
 | TOUCH TYPE: Home Row, Word Sprint, Keyfall, Sentence Lab, finger guidance, best scores | Typing | Lessons are now adaptive (keybr-style), plus a progress chart and per-key heatmap |
 | Appearance (dark/light/classic, accents), welcome guide (F1), keyboard navigation, responsive sidebar | Settings, Welcome guide, Ctrl+K | Dark/light with five accents; sidebar becomes an icon rail below 1100 px |
-| Setup window, private environment, Linux menu entry | Launchers, `tools/install-linux-menu.sh`, `tools/build.py` | Requirements install once into a private venv; FFmpeg comes with it |
+| Setup window, private environment, Linux menu entry | Launchers, `tools/install-linux-menu.sh`, `tools/build.py` | Requirements install once into a private venv; FFmpeg comes with it. A failed start is never silent: the Linux launcher logs it and shows a kdialog/zenity dialog; on Windows the app itself (`core/crash.py`) logs it and shows a native message box, since pythonw has no console |
+| HOME: daily saying | Home › Saying | One column, centred, beside *Jump to* (a 2×3 tile grid), so the bottom row has no empty space at any width |
 
 ## 2. Research: what similar programs get right and wrong
 
