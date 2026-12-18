@@ -19,7 +19,7 @@ It has eight workspaces in one window:
 | Typing | `sibyl/typing_trainer` | Adaptive lessons, Word Sprint, Keyfall, Sentence Lab, progress history |
 | Settings | `sibyl/shell/settings_page.py` | Theme (dark/light plus 5 accents), FFmpeg status and install, data folders, shortcuts, about |
 
-Version: see `sibyl/__init__.py` (1.0.4 at the time of writing).
+Version: see `sibyl/__init__.py` (1.0.5 at the time of writing).
 
 ## 2. Ground rules from the owner (keep to these)
 
@@ -65,6 +65,7 @@ ruff check --select F sibyl tests
   Vault archive and fallback.
 * `tests/test_gui.py` opens every workspace offscreen and checks that every command-palette command resolves.
 * `tools/dev/screenshot.py` takes a screenshot of a workspace with no display. Use it to check layout.
+* `tools/dev/record_draw.py` records the Home tarot or rune animation as a GIF with no display.
 * `tools/dev/fake_llm.py` is a fake LM Studio on `127.0.0.1:1234`, for exercising Forecast end to end.
 * On a headless Debian/Ubuntu box, Qt needs: `libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3 libpulse0`.
 
@@ -131,4 +132,5 @@ Verified in a Linux container (offscreen Qt):
 * The EFF long wordlist is under CC BY 3.0 US. The Plate Vault casts are from SMK Open (CC0). See `sibyl/data/CREDITS.md`.
 * History: 1.0.0 was the full rebuild. 1.0.1 tried procedural marble statues, which the owner rejected. 1.0.2 brought
   in the original Plate Vault. 1.0.3 fixed the Linux launcher's silent double-click.
-  1.0.4 rebalanced the Home bottom row and gave the Windows start an error log and message box.
+  1.0.4 rebalanced the Home bottom row and gave the Windows start an error log and message box. 1.0.5 combined
+  that with the RWS tarot and rune art, keyless Markets sources with a projection, and one-click AV1/Opus converters.

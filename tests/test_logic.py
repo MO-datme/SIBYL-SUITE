@@ -372,6 +372,18 @@ class PlateVault(unittest.TestCase):
         self.assertTrue(art.strip())
 
 
+class TarotAndRuneArt(unittest.TestCase):
+    def test_every_card_and_rune_has_art(self):
+        from sibyl.home import content
+        deck = content.tarot_deck()
+        self.assertEqual(len(deck), 78)
+        self.assertEqual(len({c["id"] for c in deck}), 78)
+        missing = [c["id"] for c in deck if not content.tarot_image(c).is_file()]
+        missing += [r[0] for r in content.RUNES if not content.rune_image(r).is_file()]
+        self.assertEqual(missing, [])
+        self.assertTrue(content.tarot_back().is_file())
+
+
 if __name__ == "__main__":
     unittest.main()
 

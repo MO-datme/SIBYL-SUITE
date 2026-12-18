@@ -1,6 +1,17 @@
 # Changelog
 
-## Unreleased — Markets data you can rely on
+## 1.0.5 — 18 December 2026
+Combines the tarot and rune art, Markets data sources, one-click converters and 1.0.4.
+
+- Home: the three-card reading now shows the real Rider-Waite-Smith cards (Pamela Colman Smith, 1909, public
+  domain), turned upside down when reversed, with the original card back before a draw. The rune cast shows carved
+  Elder Futhark stones with a soft shadow. Art is in `sibyl/data/tarot` and `sibyl/data/runes`; if the files are
+  missing, the old drawn cards and stones are used. Meanings under the cards now keep three lines of room, so a long
+  meaning no longer shrinks its card.
+- Home: drawing is animated. *Draw* shuffles each card as a small stack of backs, then turns the cards over left to
+  right, and each meaning appears as its card lands. *Cast* tumbles three uncarved stones, then turns them over to
+  show their runes. The day's saved draw still appears without animation at start-up.
+- `tools/dev/record_draw.py` records either animation as a GIF with no display, stepping the clock frame by frame.
 - Markets no longer says "no data" by default. Stocks, funds and indices used to need an API key (or the opt-in
   Yahoo source), so nothing loaded out of the box. They now load without setup from Yahoo Finance (two hosts),
   Nasdaq.com and CNBC; the keyed sources (Stooq, Tiingo, Twelve Data, Alpha Vantage) remain as extra fallbacks.
@@ -21,7 +32,6 @@
   the last real bar: a damped log-linear trend with 50% and 80% lognormal bands from recent volatility. Hovering
   the projected area shows the median and ranges, marked speculative; the caption states the trend, volatility and
   window used. It never changes the real series.
-## Unreleased
 - One-click converters, tuned for the smallest files at decent quality. The format, quality, speed, audio and
   container menus are gone.
   - Video › Convert always makes AV1 (SVT-AV1, CRF 32, preset 5, 10-bit) in MKV. Anything bigger than 720p

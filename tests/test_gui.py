@@ -68,5 +68,31 @@ class Gui(unittest.TestCase):
                 self.assertEqual(t.mode, mode)
 
 
+    def test_tarot_and_rune_draws_animate_then_show_the_reading(self):
+        from sibyl.home import widgets
+        from sibyl.home.page import HomeWorkspace
+        now = [100.0]
+        real = widgets.clock
+        widgets.clock = lambda: now[0]
+        try:
+            home = HomeWorkspace()
+            home.resize(1200, 1400)
+            home.show()
+            self.app.processEvents()
+            home.draw_tarot()
+            home.cast_runes()
+            self.assertTrue(all(c._reveal.active for c in home.tarot_widgets + home.stones))
+            self.assertEqual(home.tarot_text[0].text(), "")
+            for step in range(60):  # 3 s in 50 ms steps, painting every frame
+                now[0] += 0.05
+                for c in home.tarot_widgets + home.stones:
+                    c._reveal._tick()
+                    c.grab()
+            self.assertFalse(any(c._reveal.active for c in home.tarot_widgets + home.stones))
+            self.assertTrue(all(lab.text() for lab in home.tarot_text))
+            self.assertIn("Past:", home.rune_text.text())
+        finally:
+            widgets.clock = real
+
 if __name__ == "__main__":
     unittest.main()
