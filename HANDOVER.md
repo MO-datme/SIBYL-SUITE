@@ -1,0 +1,130 @@
+# Sibyl Suite: handover for the next developer (human or AI)
+
+Read this first, then `docs/DESIGN.md` (feature map and design reasons) and `CHANGELOG.md`.
+
+## 1. What this is
+
+Sibyl Suite is a desktop app for **Windows 10/11** and **Linux (Fedora KDE is the main target)**. It rebuilds the
+functionality of the owner's earlier program, *Marble Oracle 0.5.5* (Python/Tk), with a new design and layout.
+It has eight workspaces in one window:
+
+| Workspace | Package | What it does |
+|---|---|---|
+| Home | `sibyl/home` | Greeting, Latin word of the day (with IPA and speech), orrery and moon phase, tarot, runes, the **Plate Vault** rotating ASCII statues, market and forecast glances, a Latin saying |
+| Music | `sibyl/music` | Library (SQLite), playlists (JSON plus M3U), shuffle bags and repeat modes, hold-to-fast-forward, converter (Opus/MP3/AAC/Vorbis/FLAC), cover designer, MusicBrainz/Cover Art Archive lookup |
+| Video | `sibyl/video` | Player with subtitles, A–B loop, frame step, compare. AV1/HEVC/H.264 and GPU encode queue with logs, estimates and tidy names. HDR detection |
+| Markets | `sibyl/markets` | Watchlist, 1–9 chart grid, line/candles, SMA/EMA/RSI/Bollinger, several data providers with fallback, cooldowns and a disk cache, CSV import/export |
+| Forecast | `sibyl/forecast` | Local LLM (LM Studio or any OpenAI-compatible server on localhost), RSS evidence, outlooks, questions, ledger with Brier/log-loss/calibration, `.ics` calendar export, gloom index |
+| Passphrase | `sibyl/keys` | DICEKEY signature (≈44.33 bits, rerolls per part), EFF passphrases, passwords, a clipboard that clears after 60 s |
+| Typing | `sibyl/typing_trainer` | Adaptive lessons, Word Sprint, Keyfall, Sentence Lab, progress history |
+| Settings | `sibyl/shell/settings_page.py` | Theme (dark/light plus 5 accents), FFmpeg status and install, data folders, shortcuts, about |
+
+Version: see `sibyl/__init__.py` (1.0.3 at the time of writing).
+
+## 2. Ground rules from the owner (keep to these)
+
+1. **No code or assets from Marble Oracle**, with one exception the owner asked for explicitly: the **Plate Vault**
+   (rotating ASCII marble statues) was carried over as-is. That exception covers only
+   `sibyl/home/marble_archive.py`, `sibyl/home/marble_raycast.py` and `sibyl/data/marble_archive.zip`. Do not port
+   anything else from the original without the owner asking for it.
+2. It must keep working on **Fedora KDE and Windows 10**. Test both launchers when you touch startup.
+3. Improvements and changes to features are welcome when they make the app better. Note them in `CHANGELOG.md` and
+   `docs/DESIGN.md`.
+4. The owner judges quality by eye. My own procedural "marble" renders were rejected as not high quality, and the
+   original plates replaced them. Show screenshots or GIFs of visual work, and don't settle for "good enough".
+5. The GitHub repo (`MO-datme/SIBYL-SUITE`) is **public**, and the owner chose that.
+
+## 3. Running it
+
+* Windows: double-click `Start Sibyl Suite (Windows).bat`. It finds Python 3.10 or newer (and offers to install 3.12
+  with winget), creates `%LOCALAPPDATA%\SibylSuite\venv`, installs `requirements.txt` when that file changes, and
+  then runs `pythonw -m sibyl`.
+* Linux: `./start-sibyl-linux.sh`. It creates `~/.local/share/SibylSuite/venv`. When it is double-clicked with no
+  terminal and setup is still needed, it reopens itself in Konsole (or another terminal) so the install is visible.
+  Startup errors go to `~/.local/share/SibylSuite/launcher-log.txt` and to a kdialog/zenity dialog.
+  `tools/install-linux-menu.sh` adds a menu entry (`--remove` takes it out).
+* Development: `python -m sibyl [--workspace home|music|...] [--offline] [--version]`.
+* Frozen build: `python tools/build.py` (PyInstaller onedir; `tools/entry.py` is the entry point).
+
+Environment variables:
+`SIBYL_HOME` (put all config, data, cache and state under one folder, which tests and screenshots use),
+`SIBYL_OFFLINE=1` (no network), `SIBYL_<PROVIDER>_KEY` (market API keys, for example `SIBYL_TIINGO_KEY`).
+
+Requirements: PySide6-Essentials, PySide6-Addons (QtMultimedia, QtTextToSpeech), mutagen, keyring, imageio-ffmpeg.
+Do not switch back to the full `PySide6` package: it pulls in WebEngine, which is a much bigger download.
+
+## 4. Tests and checks
+
+```bash
+SIBYL_OFFLINE=1 QT_QPA_PLATFORM=offscreen python -m unittest tests.test_logic tests.test_gui   # 33 tests, ~10 s
+ruff check --select F sibyl tests
+```
+
+* `tests/test_logic.py` covers the engines: passphrase entropy, typing, play order, music conversion planning,
+  video names and paths, markets cleaning and resampling, forecast scoring and `.ics`, settings store, and the Plate
+  Vault archive and fallback.
+* `tests/test_gui.py` opens every workspace offscreen and checks that every command-palette command resolves.
+* `tools/dev/screenshot.py` takes a screenshot of a workspace with no display. Use it to check layout.
+* `tools/dev/fake_llm.py` is a fake LM Studio on `127.0.0.1:1234`, for exercising Forecast end to end.
+* On a headless Debian/Ubuntu box, Qt needs: `libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3 libpulse0`.
+
+## 5. Architecture in brief
+
+* `sibyl/main.py` handles arguments, high-DPI, the app ID and the theme, then creates `shell.window.MainWindow`.
+* `shell/registry.py` lists the workspaces, which load lazily. Each one subclasses `shell/base.WorkspaceBase` and
+  declares `COMMANDS = [(title, spec)]` for the Ctrl+K palette. A spec is `"method"`, `"method:arg"`, `"a.b"` or
+  `"tab:N"`. Hooks: `activated()`, `can_close()`, `shutdown()`.
+* `core/`:
+  * `paths.folder(kind)` returns the per-OS config, data, cache and state folder. `paths.data_file()` returns bundled data.
+  * `store.Settings(namespace, defaults)` is an atomic JSON store.
+  * `net` is the HTTP layer, with `NetError.kind` set to network, http, rate_limited, auth, server, disabled or invalid.
+  * `tools` finds FFmpeg (system, or the imageio-ffmpeg fallback), lists encoders, stops process trees and opens paths.
+  * `worker.run_async` runs work on QThreadPool.
+  * `theme` holds the tokens and QSS. `icons` holds the inline SVG icons.
+  * `ui` holds the widget kit: Card, Page, PageHeader, Segmented, Badge, EmptyState, StatTile, FlowLayout and toast.
+* Each workspace splits **logic** (`engine.py`, `db.py`, `jobs.py`, `data.py`, …) from **UI** (`page.py`). Tests
+  target the logic modules. Keep it that way.
+* Plate Vault: `Statue` (the original loader, unchanged) reads `data/marble_archive.zip`. That archive holds 14 plates
+  of 36 frames each, as 160×80 ASCII mesh rasters of SMK Open casts (CC0, credits in `sibyl/data/CREDITS.md`).
+  `render_plate` is the original 3×5 micro-glyph rasteriser, ported to QImage. `PlateVault` is the Qt panel: 16 s per
+  plate, one turn every 8 s, plus prev/next/pause controls. If the zip is missing, `marble_raycast.py` (the original
+  fallback) draws five statues.
+
+## 6. Status: what is verified and what is not
+
+Verified in a Linux container (offscreen Qt):
+* All tests pass. Every workspace opens.
+* Music: scan, tags, Opus conversion with an embedded cover, and re-planning that skips files already converted.
+* Video: real FFmpeg encodes to AV1, HEVC and H.264 on a test clip, with progress and estimates.
+* Forecast: the full flow against `tools/dev/fake_llm.py` (outlook, ask, resolve, track record, `.ics`).
+* Markets: CSV import and charting. The router reports each source's status correctly when the network is blocked.
+* Linux launcher: a simulated double-click (no terminal, stub Konsole), the first-run install, a second start and a
+  crash dialog path.
+
+**Not verified yet (good first tasks):**
+1. **A real Fedora KDE desktop.** The owner reported "nothing happens" when launching 1.0.2. The likeliest cause
+   was a silent first-run install after a double-click, and 1.0.3 fixes that. It has not yet been confirmed on their
+   machine. If it still fails, ask for `~/.local/share/SibylSuite/launcher-log.txt` or for the output of
+   `./start-sibyl-linux.sh` run in Konsole.
+2. **A real Windows 10 machine** (the `.bat`, winget install, pythonw, media keys, the clipboard history exclusion).
+3. **Live market providers** (Coinbase, Kraken, Bitstamp, CoinGecko, Frankfurter, Stooq, Tiingo, Alpha Vantage,
+   Twelve Data, Yahoo as opt-in) and live RSS feeds. The development sandbox blocked those hosts, so they were tested
+   only with mocks.
+4. **GPU encoders** (NVENC, QSV, AMF, VAAPI). `video/jobs.gpu_works` test-encodes before offering them.
+5. QtTextToSpeech needs a system voice. On Fedora: `speech-dispatcher` and `espeak-ng`.
+
+## 7. Known gaps and ideas
+
+* Marble Oracle's animated train "transmission" scene on Home was not rebuilt. The orrery took its place. The owner
+  has not said whether they want it, so ask before building it, and remember rule 1.
+* The Home "Saying" card is tall and mostly empty in wide layouts. The grid could be rebalanced.
+* There is no auto-update. Launchers reinstall dependencies only when `requirements.txt` changes.
+* The Windows launcher has no equivalent of the Linux log-and-dialog error path yet. It could use one.
+
+## 8. Where things came from
+
+* Research behind the design (music players, HandBrake, TradingView, Metaculus, keybr) is summarised with sources
+  in `docs/DESIGN.md`.
+* The EFF long wordlist is under CC BY 3.0 US. The Plate Vault casts are from SMK Open (CC0). See `sibyl/data/CREDITS.md`.
+* History: 1.0.0 was the full rebuild. 1.0.1 tried procedural marble statues, which the owner rejected. 1.0.2 brought
+  in the original Plate Vault. 1.0.3 fixed the Linux launcher's silent double-click.
