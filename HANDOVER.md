@@ -11,8 +11,8 @@ It has eight workspaces in one window:
 | Workspace | Package | What it does |
 |---|---|---|
 | Home | `sibyl/home` | Greeting, Latin word of the day (with IPA and speech), orrery and moon phase, tarot, runes, the **Plate Vault** rotating ASCII statues, market and forecast glances, a Latin saying |
-| Music | `sibyl/music` | Library (SQLite), playlists (JSON plus M3U), shuffle bags and repeat modes, hold-to-fast-forward, one-click converter (Opus 96 kb/s), cover designer, MusicBrainz/Cover Art Archive lookup |
-| Video | `sibyl/video` | Player with subtitles, A–B loop, frame step, compare. One-click AV1 (720p max) + Opus encode queue with logs, estimates and tidy names. HDR detection |
+| Music | `sibyl/music` | Library (SQLite), playlists (JSON plus M3U), shuffle bags and repeat modes, hold-to-fast-forward, one-click converter (Opus 80 kb/s, one cover per album folder), cover designer, MusicBrainz/Cover Art Archive lookup |
+| Video | `sibyl/video` | Player with subtitles, A–B loop, frame step, compare. One-click AV1 (720p/30 fps max) + Opus encode queue with logs, estimates and tidy names. HDR detection |
 | Markets | `sibyl/markets` | Watchlist, 1–9 chart grid, line/candles, SMA/EMA/RSI/Bollinger, several data providers with fallback, cooldowns and a disk cache, CSV import/export |
 | Forecast | `sibyl/forecast` | Local LLM (LM Studio or any OpenAI-compatible server on localhost), RSS evidence, outlooks, questions, ledger with Brier/log-loss/calibration, `.ics` calendar export, gloom index |
 | Passphrase | `sibyl/keys` | DICEKEY signature (≈44.33 bits, rerolls per part), EFF passphrases, passwords, a clipboard that clears after 60 s |

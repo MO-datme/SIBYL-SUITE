@@ -16,11 +16,11 @@ orrery, the Latin word list and the sayings were written or drawn in code for th
 | HOME: rotating watchlist chart | Home › Markets card | Sparklines and change for the first four watchlist markets |
 | OGGCULTIST: library, artists, albums, playlists | Music › Songs, Albums, Artists, Playlists | Plus smart playlists (most played, recently added), M3U import/export, drag-and-drop |
 | OGGCULTIST: shuffle, repeat off/all/album/one, previous through history, click-to-seek, hold to fast-forward | Music player | Same behaviour, plus an editable *Up next* queue and resume |
-| OGGCULTIST: FLAC→Opus converter, safe publishing, never overwrite | Music › Convert | One click: Opus 96 kb/s, covers shrunk to 400 px, originals copied when Opus would not be smaller; `.partial` then rename; length check; existing outputs skipped |
+| OGGCULTIST: FLAC→Opus converter, safe publishing, never overwrite | Music › Convert | One click: Opus 80 kb/s (fake stereo as mono), one 400 px cover.jpg per album folder, originals copied when Opus would not be smaller; `.partial` then rename; length check; existing outputs skipped |
 | OGGCULTIST: album-art editor (colour, three lines, text colour) | Music › Cover designer | Four styles; saves `cover.jpg` beside the album instead of rewriting audio files; designs are used by the converter |
 | OGGCULTIST: album lookups | Music › Find cover online | MusicBrainz + Cover Art Archive, only on request |
 | EIDOLITH: player (12 fps preview) | Video › Player | A real hardware-accelerated player via Qt Multimedia, with tracks, subtitles, speed, A–B, screenshots, frame step, resume |
-| EIDOLITH: AV1/HEVC/H.264 profiles, GPU probe, queue that continues past failures, per-job logs, tidy names, HDR refused, originals untouched | Video › Convert and Queue | One click: AV1 at most 720p with Opus audio in MKV (no profiles); queue, logs, tidy names, HDR refusal kept; plus a 20-second size/time estimate, compare source and result, copy diagnostics |
+| EIDOLITH: AV1/HEVC/H.264 profiles, GPU probe, queue that continues past failures, per-job logs, tidy names, HDR refused, originals untouched | Video › Convert and Queue | One click: AV1 at most 720p/30 fps with the main audio track as stereo Opus in MKV (no profiles); queue, logs, tidy names, HDR refusal kept; plus a 20-second size/time estimate, compare source and result, copy diagnostics |
 | AUGURSPEX: 1–9 charts, line/candles, signals, observation table, source details, status badges, CSV import/export with formula guard, keys never written to disk, cool-downs | Markets | Same rules ("never draw a value no source supplied"), plus crosshair read-out, zoom/pan, SMA 50 and Bollinger overlays, optional keychain storage |
 | OVERCAST: broad outlooks, scenarios, gloom index, signposts, pre-mortem, ensemble runs averaged in code, ledger, calendar + .ics, Brier, gloom bias, calibration, news/briefings, methods | Forecast | Same method; works with LM Studio, Ollama or llama.cpp; the model server must be local |
 | PASSPHRASE (DICEKEY): three words, alliterating pair, two digits and a symbol, per-part re-roll, 60 s clipboard clear | Passphrase › Signature phrase | Same rules and entropy (44.3 bits), plus classic passphrases and passwords, strength meter and crack-time estimate |
@@ -50,13 +50,18 @@ first, decent quality second. Research behind the fixed recipes:
   the app installs (imageio-ffmpeg: FFmpeg 9 with SVT-AV1 4.2), in Fedora's `ffmpeg-free` and in Gyan's Windows
   builds. Its own guide calls CRF 30 a good 1080p start and presets 4–6 the speed/size balance
   (github.com/AOMediaCodec/SVT-AV1, Docs/Ffmpeg.md). The 720p cap is the biggest single saving (about 44% of the
-  pixels of 1080p), and CRF 30 rather than 32 keeps a 720p picture decent when it is shown on a bigger screen.
+  pixels of 1080p). The owner then asked for every further saving: CRF 32 (about 15% smaller, a little softer),
+  a 30 fps cap (halves 50/60 fps phone videos), only the main audio track (commentary and dubs cost 100+ MB per
+  2-hour film each) and stereo instead of surround.
   10-bit avoids banding at no size cost; keyframes every 10 s. GPU encoders were dropped: fast, but bigger files.
-  Copied DTS/TrueHD audio can be bigger than the whole AV1 picture, so all audio becomes Opus. Film-grain synthesis
+  Copied DTS/TrueHD audio can be bigger than the whole AV1 picture, so the audio becomes Opus. Film-grain synthesis
   was left out: it helps grainy films but can add grain to clean ones, and one recipe has to suit everything.
 * Music: Opus beat AAC, Vorbis and 128 kb/s MP3 at 96 kb/s in listening tests (wiki.hydrogenaudio.org, Opus) and
-  Xiph recommends 96–128 kb/s for stored music (wiki.xiph.org/Opus_Recommended_Settings). Full-size cover art could
-  make a track half again as big, so covers are shrunk.
+  Xiph recommends 96–128 kb/s for stored music (wiki.xiph.org/Opus_Recommended_Settings); the owner chose 80 kb/s
+  for size. Full-size cover art could make a track half again as big, and an album stored it once per song, so
+  each folder now gets one 400 px cover.jpg instead (Sibyl's library falls back to folder art; some phones and
+  portable players show only embedded art). Stereo files whose channels are identical (difference 45 dB below the
+  music) are encoded as mono at half the bitrate.
 * Playback: PySide6's bundled FFmpeg has no software AV1 decoder (no dav1d), only FFmpeg's hardware-only `av1`
   decoder, so AV1 shows in Sibyl only on chips with AV1 decoding. The owner chose to keep AV1 for its size, and the
   player explains the black screen (no frames 4 s into playback) and suggests VLC. HEVC would play everywhere but

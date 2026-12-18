@@ -1,8 +1,8 @@
 """Batch audio conversion into a separate library. Originals are only ever read."""
 from __future__ import annotations
 
-import base64
 import os
+import re
 import shutil
 import subprocess
 import threading
@@ -14,19 +14,43 @@ from sibyl.core import tools
 from sibyl.music.library import AUDIO_EXT, embedded_art, folder_art, read_tags
 
 # One fixed output, chosen for small files at good quality (see docs/DESIGN.md, "Converters"):
-# Opus at 96 kb/s VBR stereo (48 kb/s for mono). In listening tests Opus at 96 kb/s beat AAC, Vorbis and
-# 128 kb/s MP3, so a library shrinks a lot without a menu of formats to choose from.
+# Opus at 80 kb/s VBR stereo (40 kb/s for mono, and for "stereo" files whose two channels are the same).
+# In listening tests Opus at 96 kb/s beat AAC, Vorbis and 128 kb/s MP3; 80 kb/s trades a little of that margin for
+# size. Covers are not embedded: each album folder gets one small cover.jpg, which Sibyl and most players read.
 OUT_EXT = ".opus"
 ENCODER = "libopus"
-STEREO_KBPS, MONO_KBPS = 96, 48
-COVER_MAX_PX = 400         # embedded covers are re-saved as JPEG no larger than this
+STEREO_KBPS, MONO_KBPS = 80, 40
+COVER_MAX_PX = 400         # the folder cover is re-saved as a JPEG no larger than this
 KEEP_IF_SAVING_UNDER = 0.10  # if the Opus copy is not at least 10% smaller, copy the original instead
 
 
 def audio_args(channels: int) -> list[str]:
     if channels == 1:
-        return ["-c:a", ENCODER, "-b:a", f"{MONO_KBPS}k", "-vbr", "on"]
+        return ["-c:a", ENCODER, "-b:a", f"{MONO_KBPS}k", "-vbr", "on", "-ac", "1"]
     return ["-c:a", ENCODER, "-b:a", f"{STEREO_KBPS}k", "-vbr", "on", "-ac", "2"]
+
+
+def is_fake_stereo(ff: str, path: str) -> bool:
+    """True when both channels carry the same sound (old mono recordings stored as stereo): the difference
+    between the channels is silent, or at least 45 dB quieter than the music."""
+    graph = ("[0:a:0]asplit[a][b];"
+             "[a]pan=mono|c0=0.5*c0-0.5*c1,astats@side=measure_perchannel=none:measure_overall=RMS_level[d];"
+             "[b]pan=mono|c0=0.5*c0+0.5*c1,astats@mid=measure_perchannel=none:measure_overall=RMS_level[m]")
+    try:
+        r = subprocess.run([ff, "-hide_banner", "-nostats", "-nostdin", "-i", path, "-filter_complex", graph,
+                            "-map", "[d]", "-f", "null", "-", "-map", "[m]", "-f", "null", "-"],
+                           capture_output=True, text=True, errors="replace", timeout=300, **tools.no_window())
+    except (OSError, subprocess.SubprocessError):
+        return False
+    levels = {}
+    for m in re.finditer(r"\[astats@(side|mid) @ [^\]]+\] RMS level dB: (\S+)", r.stderr):
+        try:
+            levels[m.group(1)] = float(m.group(2))
+        except ValueError:
+            pass
+    if "side" not in levels or "mid" not in levels or levels["mid"] == float("-inf"):
+        return False
+    return levels["side"] == float("-inf") or levels["side"] < levels["mid"] - 45
 
 
 def channel_count(path: str) -> int:
@@ -105,39 +129,6 @@ def make_plan(src_root: Path, dst_root: Path, layout: str = "tags", only_ext: se
     return plan
 
 
-def embed_cover(path: Path, image: bytes, mime: str = "image/jpeg") -> None:
-    import mutagen
-    from mutagen.flac import FLAC, Picture
-    from mutagen.id3 import APIC, ID3
-    from mutagen.mp4 import MP4, MP4Cover
-    suffix = path.suffix.lower()
-    if suffix == ".mp3":
-        try:
-            tags = ID3(str(path))
-        except Exception:
-            tags = ID3()
-        tags.delall("APIC")
-        tags.add(APIC(encoding=3, mime=mime, type=3, desc="Cover", data=image))
-        tags.save(str(path))
-    elif suffix == ".m4a":
-        f = MP4(str(path))
-        f["covr"] = [MP4Cover(image, MP4Cover.FORMAT_PNG if mime == "image/png" else MP4Cover.FORMAT_JPEG)]
-        f.save()
-    elif suffix == ".flac":
-        f = FLAC(str(path))
-        pic = Picture()
-        pic.type, pic.mime, pic.data = 3, mime, image
-        f.clear_pictures()
-        f.add_picture(pic)
-        f.save()
-    else:  # Ogg Opus / Vorbis use a base64 picture block in the comments
-        f = mutagen.File(str(path))
-        pic = Picture()
-        pic.type, pic.mime, pic.data = 3, mime, image
-        f["metadata_block_picture"] = [base64.b64encode(pic.write()).decode("ascii")]
-        f.save()
-
-
 def _mime(data: bytes) -> str:
     return "image/png" if data[:8] == b"\x89PNG\r\n\x1a\n" else "image/jpeg"
 
@@ -169,8 +160,11 @@ class Converter:
         dst = Path(job.dst)
         dst.parent.mkdir(parents=True, exist_ok=True)
         partial = dst.with_name(dst.stem + ".partial" + dst.suffix)
+        channels = channel_count(job.src)
+        if channels == 2 and is_fake_stereo(ff, job.src):
+            channels = 1
         cmd = [ff, "-hide_banner", "-nostdin", "-y", "-i", job.src, "-map", "0:a:0", "-map_metadata", "0",
-               *audio_args(channel_count(job.src)), str(partial)]
+               *audio_args(channels), str(partial)]
         try:
             self.proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True,
                                          errors="replace", **tools.no_window())
@@ -189,10 +183,9 @@ class Converter:
                 art = self.cover_for(job.src, src_tags)
             if art and len(art) < 16_000_000:
                 try:
-                    art = shrink_cover(ff, art)
-                    embed_cover(partial, art, _mime(art))
-                except Exception as exc:
-                    job.message = f"Converted; cover not embedded ({exc})"
+                    self._folder_cover(ff, dst.parent, art)
+                except OSError as exc:
+                    job.message = f"Converted; cover not saved ({exc})"
             out_tags = read_tags(partial)
             if src_tags["duration"] and abs(out_tags["duration"] - src_tags["duration"]) > 1.5:
                 raise RuntimeError(f"Length check failed ({out_tags['duration']:.1f}s vs {src_tags['duration']:.1f}s)")
@@ -224,6 +217,17 @@ class Converter:
                 except OSError:
                     pass
             self.proc = None
+
+    @staticmethod
+    def _folder_cover(ff: str, folder: Path, art: bytes) -> None:
+        """One small cover per album folder instead of a copy inside every song."""
+        if folder_art(str(folder)):
+            return
+        art = shrink_cover(ff, art)
+        target = folder / ("cover.png" if _mime(art) == "image/png" else "cover.jpg")
+        tmp = target.with_name(target.stem + ".partial" + target.suffix)
+        tmp.write_bytes(art)
+        os.replace(tmp, target)
 
     def stop(self) -> None:
         self.cancel.set()

@@ -173,26 +173,31 @@ class VideoNames(unittest.TestCase):
         from sibyl.video import jobs
         from sibyl.video.probe import MediaInfo, Stream
 
-        def info(w, h, *channels, subs=()):
-            st = [Stream(0, "video", "h264", width=w, height=h, fps=23.976)]
-            st += [Stream(i + 1, "audio", "dts", channels=c) for i, c in enumerate(channels)]
+        def info(w, h, *channels, fps=23.976, subs=(), default=None):
+            st = [Stream(0, "video", "h264", width=w, height=h, fps=fps)]
+            st += [Stream(i + 1, "audio", "dts", channels=c, default=(i == default)) for i, c in enumerate(channels)]
             st += [Stream(9, "subtitle", c) for c in subs]
             return MediaInfo("/x/a.mp4", streams=st)
 
         self.assertEqual(jobs.scale_filter(info(3840, 2160)), "scale=-2:720:flags=lanczos")
         self.assertEqual(jobs.scale_filter(info(1080, 1920)), "scale=720:-2:flags=lanczos")  # portrait phone video
         self.assertIsNone(jobs.scale_filter(info(1280, 720)))   # never upscaled
-        self.assertIsNone(jobs.scale_filter(info(640, 480)))
-        cmd = jobs.build_command("ffmpeg", jobs.Job("/x/a.mp4", "/y/a.mkv"), info(1920, 1080, 2, 8, 1,
-                                                                                    subs=("mov_text",)), "/y/p.mkv")
+        self.assertIsNone(jobs.video_filter(info(640, 480)))
+        self.assertEqual(jobs.video_filter(info(1920, 1080, fps=60)), "scale=-2:720:flags=lanczos,fps=30.000000")
+        self.assertEqual(jobs.video_filter(info(1280, 720, fps=50)), "fps=25.000000")
+        self.assertEqual(jobs.video_filter(info(1280, 720, fps=120)), "fps=30.000000")
+        self.assertIsNone(jobs.video_filter(info(1280, 720, fps=29.97)))
+        cmd = jobs.build_command("ffmpeg", jobs.Job("/x/a.mp4", "/y/a.mkv"),
+                                 info(1920, 1080, 6, 2, 1, subs=("mov_text",), default=1), "/y/p.mkv")
         s = " ".join(cmd)
-        self.assertIn("-c:v libsvtav1 -crf 30 -preset 5 -pix_fmt yuv420p10le -g 240", s)
-        self.assertIn("-b:a:0 128k", s)
-        self.assertIn("-ac:a:1 6 -b:a:1 192k -mapping_family:a:1 1", s)  # 7.1 becomes 5.1
-        self.assertIn("-b:a:2 64k", s)
+        self.assertIn("-c:v libsvtav1 -crf 32 -preset 5 -pix_fmt yuv420p10le -g 240", s)
+        self.assertIn("-map 0:2 -c:a libopus -vbr on -b:a 128k -ac 2", s)  # only the default track, as stereo
+        self.assertEqual(cmd.count("-c:a"), 1)
+        self.assertNotIn("0:a", s)
         self.assertIn("-c:s:0 srt", s)
-        self.assertNotIn("-c:a copy", s)
         self.assertTrue(cmd[-1].endswith(".mkv"))
+        mono = " ".join(jobs.build_command("ffmpeg", jobs.Job("/x/a.mp4", "/y/a.mkv"), info(640, 480, 1), "/y/p.mkv"))
+        self.assertIn("-map 0:1 -c:a libopus -vbr on -b:a 64k -ac 1", mono)
 
     def test_subtitles(self):
         from sibyl.video.subtitles import SubtitleTrack

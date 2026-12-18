@@ -1,6 +1,7 @@
 """Video conversion: profiles, safe output names, and a queue that keeps going past a failed job."""
 from __future__ import annotations
 
+import math
 import os
 import re
 import subprocess
@@ -16,16 +17,17 @@ from sibyl.core.store import load_json, save_json
 from sibyl.video.probe import MediaInfo, probe
 
 # One fixed recipe, chosen for small files at decent quality (see docs/DESIGN.md, "Converters"):
-# AV1 (SVT-AV1) at CRF 30, preset 5, 10-bit, scaled so the short side is at most 720 px, with every audio track
-# re-encoded to Opus, in MKV. The owner asked for one format and no choices; file size first, quality second.
+# AV1 (SVT-AV1) at CRF 32, preset 5, 10-bit, scaled so the short side is at most 720 px and at most 30 fps,
+# with only the main audio track, as stereo Opus, in MKV. The owner asked for one format and no choices; file size first, quality second.
 ENCODER = "libsvtav1"
 CODEC = "AV1"
 CONTAINER = "mkv"
-CRF = 30
+CRF = 32
 PRESET = "5"
 MAX_SHORT_SIDE = 720       # 1080p and 4K sources come out as 720p; smaller sources are never upscaled
 KEYFRAME_SECONDS = 10
-OPUS_KBPS = {1: 64, 2: 128, 6: 192}  # mono, stereo, 5.1; anything above 5.1 is downmixed to 5.1
+MAX_FPS = 30               # 50/60 fps videos are halved (to 25/30); films at 24 fps are untouched
+OPUS_KBPS = {1: 64, 2: 128}  # mono, or stereo (surround is downmixed to stereo)
 KEEP_IF_SAVING_UNDER = 0.05  # an output not at least 5% smaller than the source is thrown away
 TEXT_SUBS_FOR_MKV = {"mov_text": "srt"}  # MP4's subtitle format can't go into MKV as it is
 
@@ -38,8 +40,8 @@ def encoder_available() -> bool:
 
 
 def recipe_text() -> str:
-    return (f"AV1 · {MAX_SHORT_SIDE}p at most · Opus audio · MKV. Smallest files at a decent quality; every audio "
-            "track and subtitle is kept. Outputs that would not be smaller are thrown away and the original kept. "
+    return (f"AV1 · {MAX_SHORT_SIDE}p and {MAX_FPS} fps at most · main audio track as stereo Opus · MKV. "
+            "Smallest files at a decent quality; subtitles are kept. Outputs that would not be smaller are thrown away and the original kept. "
             "Sibyl's player shows AV1 on graphics chips with AV1 decoding (about 2021 onward); VLC plays it anywhere.")
 
 
@@ -53,20 +55,31 @@ def scale_filter(info: MediaInfo) -> str | None:
     return f"scale={MAX_SHORT_SIDE}:-2:flags=lanczos"
 
 
+def fps_divisor(info: MediaInfo) -> int:
+    """Keep every 2nd (or 3rd, 4th...) frame so the rate is at most MAX_FPS: 60 -> 30, 50 -> 25, 120 -> 30."""
+    fps = info.video.fps if info.video else 0
+    return max(1, math.ceil(fps / (MAX_FPS + 0.5))) if fps else 1
+
+
+def video_filter(info: MediaInfo) -> str | None:
+    parts = [f for f in (scale_filter(info),) if f]
+    n = fps_divisor(info)
+    if n > 1:
+        parts.append(f"fps={info.video.fps / n:.6f}")
+    return ",".join(parts) or None
+
+
+def main_audio(info: MediaInfo):
+    """The track marked default, else the first one."""
+    return next((a for a in info.audio if a.default), info.audio[0] if info.audio else None)
+
+
 def audio_args(info: MediaInfo) -> list[str]:
-    args = ["-c:a", "libopus", "-vbr", "on"]
-    for i, a in enumerate(info.audio):
-        ch = a.channels or 2
-        if ch > 6:
-            ch = 6
-            args += [f"-ac:a:{i}", "6"]
-        elif ch in (3, 4, 5):
-            ch = 2
-            args += [f"-ac:a:{i}", "2"]
-        args += [f"-b:a:{i}", f"{OPUS_KBPS[ch]}k"]
-        if ch > 2:
-            args += [f"-mapping_family:a:{i}", "1"]
-    return args
+    a = main_audio(info)
+    if not a:
+        return []
+    ch = 1 if a.channels == 1 else 2
+    return ["-map", f"0:{a.index}", "-c:a", "libopus", "-vbr", "on", "-b:a", f"{OPUS_KBPS[ch]}k", "-ac", str(ch)]
 
 
 # ------------------------------------------------------------------ names
@@ -153,18 +166,17 @@ def build_command(ff: str, job: Job, info: MediaInfo, partial: str, start: float
     cmd += ["-i", job.src]
     if length is not None:
         cmd += ["-t", f"{length:.2f}"]
-    cmd += ["-map", "0:v:0", "-map", "0:a?", "-map", "0:s?", "-map", "0:t?", "-map_metadata", "0",
-            "-map_chapters", "0", "-c:s", "copy", "-c:t", "copy"]
+    cmd += ["-map", "0:v:0"] + audio_args(info)
+    cmd += ["-map", "0:s?", "-map", "0:t?", "-map_metadata", "0", "-map_chapters", "0", "-c:s", "copy", "-c:t", "copy"]
     for i, s in enumerate(info.subtitles):
         if s.codec in TEXT_SUBS_FOR_MKV:
             cmd += [f"-c:s:{i}", TEXT_SUBS_FOR_MKV[s.codec]]
-    vf = scale_filter(info)
+    vf = video_filter(info)
     if vf:
         cmd += ["-vf", vf]
-    fps = info.video.fps if info.video and info.video.fps else 25.0
+    fps = (info.video.fps if info.video and info.video.fps else 25.0) / fps_divisor(info)
     cmd += ["-c:v", ENCODER, "-crf", str(CRF), "-preset", PRESET, "-pix_fmt", "yuv420p10le",
             "-g", str(min(300, max(1, round(fps * KEYFRAME_SECONDS)))), "-svtav1-params", "tune=0"]
-    cmd += audio_args(info)
     cmd += [partial]
     return cmd
 
@@ -311,8 +323,8 @@ class QueueRunner:
                     raise RuntimeError("The output could not be read back: " + (out.error or "no video"))
                 if info.duration and abs(out.duration - info.duration) > max(2.0, info.duration * 0.01):
                     raise RuntimeError(f"Length check failed: output {out.duration:.1f}s, source {info.duration:.1f}s")
-                if len(out.audio) < len(info.audio):
-                    raise RuntimeError("Some audio tracks are missing from the output.")
+                if info.audio and not out.audio:
+                    raise RuntimeError("The audio track is missing from the output.")
                 out_size = os.path.getsize(partial)
                 if info.size and out_size > info.size * (1 - KEEP_IF_SAVING_UNDER):
                     job.out_size = 0
