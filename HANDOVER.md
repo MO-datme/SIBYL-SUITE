@@ -110,7 +110,9 @@ Verified in a Linux container (offscreen Qt):
 3. **Live market providers** (Coinbase, Kraken, Bitstamp, CoinGecko, Frankfurter, Stooq, Tiingo, Alpha Vantage,
    Twelve Data, Yahoo as opt-in) and live RSS feeds. The development sandbox blocked those hosts, so they were tested
    only with mocks.
-4. QtTextToSpeech needs a system voice. On Fedora: `speech-dispatcher` and `espeak-ng`.
+4. **AV1 playback on real hardware.** PySide6's FFmpeg decodes AV1 only through the GPU. The "can't show AV1"
+   warning (no video frames 4 s into playback) was tested only offscreen, where no frames arrive at all.
+5. QtTextToSpeech needs a system voice. On Fedora: `speech-dispatcher` and `espeak-ng`.
 
 ## 7. Known gaps and ideas
 

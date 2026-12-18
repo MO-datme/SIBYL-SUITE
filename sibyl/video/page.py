@@ -154,6 +154,8 @@ class VideoWorkspace(WorkspaceBase):
             lambda s: self.play_btn.setIcon(icon("pause" if s == QMediaPlayer.PlayingState else "play", "#FFFFFF")))
         self.media.mediaStatusChanged.connect(self._status)
         self.media.errorOccurred.connect(lambda _e, m: ui.toast(f"Cannot play: {m}", 6000))
+        self._frames_seen = False
+        self.surface.video.videoSink().videoFrameChanged.connect(self._frame_arrived)
         self.current_file = ""
         self.ext_sub: SubtitleTrack | None = None
         self.ab = [None, None]
@@ -194,6 +196,7 @@ class VideoWorkspace(WorkspaceBase):
         self.surface.sub.clear()
         self.ab = [None, None]
         self.ab_btn.setText("A–B")
+        self._frames_seen = False
         self.media.setSource(QUrl.fromLocalFile(f))
         pos = start_ms
         if pos is None and self.prefs.get("resume"):
@@ -207,9 +210,29 @@ class VideoWorkspace(WorkspaceBase):
             if os.path.exists(stem + ext):
                 self._load_sub(stem + ext, quiet=True)
                 break
-        run_async(lambda: probe(f), lambda info: self.info_label.setText(
-            f"{os.path.basename(f)} · {info.summary()}" + (" · HDR shown without tone mapping may look washed out"
-                                                            if info.hdr else "")) if self.current_file == f else None)
+        run_async(lambda: probe(f), lambda info: self._probed(f, info))
+
+    def _probed(self, f, info):
+        if self.current_file != f:
+            return
+        self.info_label.setText(f"{os.path.basename(f)} · {info.summary()}" +
+                                (" · HDR shown without tone mapping may look washed out" if info.hdr else ""))
+        if info.video and info.video.codec == "av1":
+            QTimer.singleShot(4000, lambda: self._check_av1_picture(f))
+
+    def _frame_arrived(self, frame):
+        if frame.isValid():
+            self._frames_seen = True
+
+    def _check_av1_picture(self, f):
+        """Qt's own FFmpeg decodes AV1 only on graphics chips that support it; say so instead of a black screen."""
+        if (self.current_file != f or self._frames_seen or self.media.position() < 1000
+                or self.media.playbackState() != QMediaPlayer.PlayingState):
+            return
+        msg = ("This computer can't show AV1 video inside Sibyl: its graphics chip has no AV1 decoder (NVIDIA RTX 30, "
+               "AMD RX 6000, Intel 11th-gen and newer have one). The sound still plays. VLC plays AV1 on any computer.")
+        self.info_label.setText(f"{os.path.basename(f)} · {msg}")
+        ui.toast(msg, 12000)
 
     def _status(self, s):
         if s in (QMediaPlayer.LoadedMedia, QMediaPlayer.BufferedMedia) and getattr(self, "_pending_pos", 0):

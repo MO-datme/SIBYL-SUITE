@@ -39,7 +39,8 @@ def encoder_available() -> bool:
 
 def recipe_text() -> str:
     return (f"AV1 · {MAX_SHORT_SIDE}p at most · Opus audio · MKV. Smallest files at a decent quality; every audio "
-            "track and subtitle is kept. Outputs that would not be smaller are thrown away and the original kept.")
+            "track and subtitle is kept. Outputs that would not be smaller are thrown away and the original kept. "
+            "Sibyl's player shows AV1 on graphics chips with AV1 decoding (about 2021 onward); VLC plays it anywhere.")
 
 
 def scale_filter(info: MediaInfo) -> str | None:

@@ -13,6 +13,9 @@
     Embedded covers are re-saved as JPEG at most 400 px (they were copied full size, up to 16 MB per track).
     If the Opus file would not be at least 10% smaller, the original is copied instead.
   - Videos already queued by an older version run with the new recipe.
+- Video player: Qt's built-in FFmpeg decodes AV1 only on graphics chips with AV1 decoding (roughly 2021 onward:
+  NVIDIA RTX 30, AMD RX 6000, Intel 11th-gen and newer). When an AV1 video plays with sound but no picture, the
+  player now says so and suggests VLC instead of showing a black screen.
 
 ## 1.0.3 — 17 December 2026
 - Linux launcher: when double-clicked with setup still to do, it reopens itself in Konsole (or another terminal)

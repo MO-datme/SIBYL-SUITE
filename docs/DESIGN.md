@@ -57,6 +57,10 @@ first, decent quality second. Research behind the fixed recipes:
 * Music: Opus beat AAC, Vorbis and 128 kb/s MP3 at 96 kb/s in listening tests (wiki.hydrogenaudio.org, Opus) and
   Xiph recommends 96–128 kb/s for stored music (wiki.xiph.org/Opus_Recommended_Settings). Full-size cover art could
   make a track half again as big, so covers are shrunk.
+* Playback: PySide6's bundled FFmpeg has no software AV1 decoder (no dav1d), only FFmpeg's hardware-only `av1`
+  decoder, so AV1 shows in Sibyl only on chips with AV1 decoding. The owner chose to keep AV1 for its size, and the
+  player explains the black screen (no frames 4 s into playback) and suggests VLC. HEVC would play everywhere but
+  is about 25% bigger.
 * Both keep the original when converting would not make it meaningfully smaller (an already-small MP3, a video that
   is already AV1), because re-encoding then only loses quality.
 

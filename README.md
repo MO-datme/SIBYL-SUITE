@@ -88,6 +88,8 @@ separate from its Qt screens. Design notes, the research behind them and the fea
 
 - Tested automatically on Linux (Qt offscreen). It has not yet been run on a physical Windows 10 or Fedora KDE desktop;
   please report anything that looks wrong there.
+- Converted videos are AV1. Sibyl's player shows AV1 only on graphics chips with AV1 decoding (about 2021 onward);
+  elsewhere the sound plays and the player suggests VLC.
 - HDR videos play (without tone mapping) but are refused for conversion rather than converted with wrong colours.
 - Free market sources throttle, change and disappear; the app says which source failed and why rather than inventing data.
 - Forecasts are only as good as the local model and the headlines it reads. They are not advice.
