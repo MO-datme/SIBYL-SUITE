@@ -1,12 +1,16 @@
 # Sibyl Suite — design notes
 
 Sibyl Suite is a from-scratch rebuild of the functionality of *Marble Oracle 0.5.5*. No code, artwork, fonts, sounds
-or data files were taken from it; the only bundled data file is the EFF Long Wordlist (CC BY 3.0 US), obtained from the
-`xkcdpass` package and credited in `sibyl/data/CREDITS.md`. The tarot cards (Rider-Waite-Smith, 1909, and Oswald
-Wirth, 1889, both public domain) and rune stones come from the owner's asset package, and the Gilded Orrery (planet
-sprites, layout, maths and lore text) from the owner's Gilded Orrery package; both are credited in
-`sibyl/data/CREDITS.md`. All icons, the app mark, the Latin word list and the sayings were written or drawn in code
-for this project.
+or data files were taken from it, with one exception the owner asked for: the **Plate Vault** (rotating ASCII marble
+statues) was carried over as it was, which covers `sibyl/home/marble_archive.py`, `sibyl/home/marble_raycast.py` and
+`sibyl/data/marble_archive.zip` only (its statues are recoloured since 1.0.6).
+
+Other bundled data: the EFF Long Wordlist (CC BY 3.0 US, obtained from the `xkcdpass` package); the tarot cards
+(Rider-Waite-Smith, 1909, and Oswald Wirth, 1889, both public domain), rune stones and their meanings from the owner's
+asset package; the Gilded Orrery's planet sprites (with its layout, maths and lore text) from the owner's Gilded
+Orrery package; and OFL fonts used by the orrery (Cinzel, Cormorant Garamond, UnifrakturMaguntia, Noto Sans Symbols).
+All are credited in `sibyl/data/CREDITS.md`. All icons, the app mark, the Latin word list and the sayings were
+written or drawn in code for this project.
 
 ## 1. What the original did, and where it lives now
 
@@ -43,10 +47,11 @@ deep configuration; conversion and cover tools built in; covers fetched only on 
 
 **Video converters** (HandBrake reviews on TechRadar, G2, VideoHelp): presets, a queue and batch conversion are
 praised, and being able to keep queuing while encoding; criticised for a steep learning curve and for not explaining
-encoding jargon, and for heavy CPU use. → *Decisions:* few profiles named by purpose ("AV1 · archive", "H.264 · most
-compatible") with a one-line explanation each; the quality slider says what a value means ("balanced", "small,
-visible softening"); a 20-second test encode estimates size and time before committing; GPU profiles appear only when
-a test encode proves they work; the queue never starts on its own and survives restarts.
+encoding jargon, and for heavy CPU use. → *Decisions (1.0):* a few profiles named by purpose, a quality slider that
+said what each value meant, and GPU profiles offered only after a test encode worked. In December 2026 the owner
+asked for one click with no choices, so the one-click recipe below replaced the profiles, the slider and the GPU
+encoders. Still kept from 1.0: a 20-second test encode estimates size and time before committing, and the queue
+never starts on its own, keeps going past a failed job and survives restarts.
 
 **Converters, one click (Dec 2026).** The owner asked for one fixed format per converter with no choices: file size
 first, decent quality second. Research behind the fixed recipes:

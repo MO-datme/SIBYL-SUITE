@@ -1,4 +1,4 @@
-"""Video workspace: a real player, a converter that explains its choices, and a recoverable queue."""
+"""Video workspace: a real player, a one-click AV1 converter, and a recoverable queue."""
 from __future__ import annotations
 
 import os
@@ -456,10 +456,9 @@ class VideoWorkspace(WorkspaceBase):
     def _check_encoder(self):
         def done(ok):
             if not ok:
-                self.recipe_note.setText(jobs.recipe_text() + "<br><b>Your FFmpeg has no AV1 (SVT-AV1) or Opus "
-                                         "encoder. Install FFmpeg from Settings › Components.</b>")
+                self.recipe_note.setText(jobs.recipe_text() + "<br><b>" + jobs.NO_ENCODER + "</b>")
 
-        run_async(lambda: bool(tools.ffmpeg_path()) and jobs.encoder_available(), done)
+        run_async(jobs.encoder_available, done)
 
     def _pick_out(self):
         d = QFileDialog.getExistingDirectory(self, "Save converted videos in", self.out_dir.text())
@@ -668,8 +667,8 @@ class VideoWorkspace(WorkspaceBase):
                 b.setText("  Video" + (f"   · {c['running'] + c['waiting']}" if running else ""))
 
     def start_queue(self):
-        if not tools.ffmpeg_path():
-            ui.toast("FFmpeg is needed. Open Settings › Components to install it.", 6000)
+        if not jobs.encoder_available():
+            ui.toast(jobs.NO_ENCODER, 6000)
             return
         self.runner.start()
         QTimer.singleShot(200, self._summary)
@@ -739,6 +738,7 @@ class VideoWorkspace(WorkspaceBase):
         import platform
         lines = [f"Sibyl Suite video diagnostics · {time.strftime('%Y-%m-%d %H:%M')}",
                  f"OS: {platform.platform()}", f"FFmpeg: {tools.ffmpeg_path()} · {tools.ffmpeg_version()}",
+                 f"FFmpeg used for converting: {jobs.ffmpeg() or 'none with SVT-AV1 and Opus'}",
                  f"FFprobe: {tools.ffprobe_path()}",
                  "Encoders: " + ", ".join(sorted(e for e in tools.encoders() if any(
                      x in e for x in ("av1", "opus"))))]

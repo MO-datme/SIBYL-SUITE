@@ -20,7 +20,7 @@ It has nine workspaces in one window:
 | Typing | `sibyl/typing_trainer` | Adaptive lessons, Word Sprint, Keyfall, Sentence Lab, progress history |
 | Settings | `sibyl/shell/settings_page.py` | Theme (dark/light plus 5 accents), FFmpeg status and install, data folders, shortcuts, about |
 
-Version: see `sibyl/__init__.py` (1.0.8 at the time of writing).
+Version: see `sibyl/__init__.py` (1.0.9 at the time of writing).
 
 ## 2. Ground rules from the owner (keep to these)
 
@@ -97,9 +97,15 @@ ruff check --select F sibyl tests
 ## 6. Status: what is verified and what is not
 
 Verified in a Linux container (offscreen Qt):
-* All tests pass. Every workspace opens.
-* Music: scan, tags, Opus conversion with an embedded cover, and re-planning that skips files already converted.
-* Video: real FFmpeg encodes to AV1, HEVC and H.264 on a test clip, with progress and estimates.
+* All tests pass (113 at 1.0.8). Every workspace opens.
+* Music: scan, tags, the one-click Opus conversion (80 kb/s, a fake-stereo file saved as mono, one 400 px
+  `cover.jpg` per album folder, an already-small MP3 copied as it is), and re-planning that skips files already
+  converted.
+* Video: the one-click AV1 + Opus recipe on generated test clips with FFmpeg 6.1 and with the bundled FFmpeg 9.0:
+  1080p60 scaled to 720p30, extra audio tracks dropped, 5.1 downmixed to stereo, subtitles kept, with progress and
+  the 20-second estimate.
+* Home: the tarot and rune animations, recorded frame by frame with `tools/dev/record_draw.py`; the Orrery maths
+  against the package's nine test values.
 * Forecast: the full flow against `tools/dev/fake_llm.py` (outlook, ask, resolve, track record, `.ics`).
 * Markets: CSV import and charting. The router reports each source's status correctly when the network is blocked.
 * Linux launcher: a simulated double-click (no terminal, stub Konsole), the first-run install, a second start and a
@@ -120,6 +126,14 @@ Verified in a Linux container (offscreen Qt):
    warning (no video frames 4 s into playback) was tested only offscreen, where no frames arrive at all.
 5. QtTextToSpeech needs a system voice. On Fedora: `speech-dispatcher` and `espeak-ng`.
 
+**Waiting on the owner:**
+* Marble Oracle's recorded Latin pronunciation voices. The owner asked for them (a second exception to rule 1), but
+  the Marble Oracle 0.5.5 source is not on GitHub or in the project files, so this is on hold until they upload it.
+  *Say it* on Home (`sibyl/home/page.py`) uses the system voice until then.
+* Whether to rebuild the train scene (see section 7). The owner has been asked and has not answered.
+* Yahoo Finance, Nasdaq.com and CNBC are on by default although their terms restrict automated use. The owner was
+  told this and has kept them on so far.
+
 ## 7. Known gaps and ideas
 
 * Marble Oracle's animated train "transmission" scene on Home was not rebuilt. The orrery took its place (now the
@@ -137,3 +151,8 @@ Verified in a Linux container (offscreen Qt):
   in the original Plate Vault. 1.0.3 fixed the Linux launcher's silent double-click.
   1.0.4 rebalanced the Home bottom row and gave the Windows start an error log and message box. 1.0.5 combined
   that with the RWS tarot and rune art, keyless Markets sources with a projection, and one-click AV1/Opus converters.
+  1.0.6 drew the Plate Vault statues in a light purple-blue to match the suite. 1.0.7 added the owner's Gilded
+  Orrery (a workspace and the Home medallion). 1.0.8 combined everything open with the Oswald Wirth deck, reversed
+  runes and the asset package's meanings. 1.0.9 fixed what a review of all that work found (out-of-date text in the
+  app and the docs, and an FFmpeg fallback: a system FFmpeg without SVT-AV1 or Opus no longer blocks converting,
+  because the bundled copy is used), and went to `main` as one pull request that replaced the five separate ones.

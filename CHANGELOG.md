@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.0.9 — 18 December 2026
+Fixes from a review of all the December work. Everything from 1.0.4 to 1.0.8 now goes to main as one change.
+
+- Converting no longer stops when the system's FFmpeg lacks SVT-AV1 or Opus (for example an older distribution
+  FFmpeg). Sibyl now uses the first FFmpeg that has what it needs: the one chosen in Settings, then the system's,
+  then its own bundled copy. Settings › Components names the one used for converting.
+- Welcome screen: it said "Seven workspaces"; it now counts them (nine). It no longer says online features only run
+  when you ask: Home and Markets fetch market history when they open and every 15 minutes while Markets is open.
+- Workspace descriptions: Video no longer offers "AV1, HEVC or H.264" (it makes AV1 only); Home and Markets mention
+  the orrery, Plate Vault, commodities, rates and the projection.
+- Settings: the FFmpeg hint no longer sends you to RPM Fusion for H.264/HEVC; converting needs only SVT-AV1 and Opus,
+  which Fedora's `ffmpeg-free` and the bundled copy both have.
+- README, HANDOVER and DESIGN brought up to date: the online-features table lists every market source (Yahoo,
+  Nasdaq.com and CNBC are on by default and can be switched off), the removed profiles and GPU options are gone,
+  DESIGN states the Plate Vault exception, and the handover's verified list and history are current.
+
 ## 1.0.8 — 18 December 2026
 Combines every open change: 1.0.6 plus the Gilded Orrery and the fuller tarot and rune readings.
 
@@ -32,6 +48,10 @@ Combines every open change: 1.0.6 plus the Gilded Orrery and the fuller tarot an
 - Home: card and rune readings use the asset package's keywords and meanings (`sibyl/data/tarot/meanings.json`,
   `sibyl/data/runes/meanings.json`), with the old short phrases kept as a fallback. Space for the reading is sized
   before the animation ends, so the card no longer jumps when the text appears.
+
+## 1.0.7 — 18 December 2026
+The Gilded Orrery on top of 1.0.6 (new Orrery workspace and the Home sky medallion). Its details are listed under
+1.0.8, which contains it.
 
 ## 1.0.6 — 18 December 2026
 - Home: the Plate Vault statues are drawn in a light purple-blue that matches the suite's colours, instead of the
@@ -86,6 +106,7 @@ Combines the tarot and rune art, Markets data sources, one-click converters and 
 - Video player: Qt's built-in FFmpeg decodes AV1 only on graphics chips with AV1 decoding (roughly 2021 onward:
   NVIDIA RTX 30, AMD RX 6000, Intel 11th-gen and newer). When an AV1 video plays with sound but no picture, the
   player now says so and suggests VLC instead of showing a black screen.
+
 ## 1.0.4 — 18 December 2026
 - Home: the bottom row is rebalanced. The Saying card takes one column instead of two, with the Latin line centred
   in a serif face under an accent quote mark, and *Jump to* moves up beside it as a 2×3 grid of tiles. The page is

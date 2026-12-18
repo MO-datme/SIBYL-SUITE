@@ -821,8 +821,9 @@ class MusicWorkspace(WorkspaceBase):
         if not (src and dst and os.path.isdir(src)):
             ui.toast("Choose an existing source folder and a destination folder.")
             return
-        if tools.ffmpeg_path() and ENCODER not in tools.encoders():
-            self.cv_status.setText("Your FFmpeg has no Opus encoder. Install FFmpeg from Settings › Components.")
+        if tools.ffmpeg_path() and not tools.ffmpeg_for(ENCODER):
+            self.cv_status.setText("No FFmpeg on this computer has the Opus encoder. "
+                                   "Install FFmpeg for Sibyl from Settings › Components.")
             return
         self.prefs.update(convert_src=src, convert_dst=dst, convert_layout=self.cv_layout.currentData())
         self.cv_status.setText("Reading tags…")

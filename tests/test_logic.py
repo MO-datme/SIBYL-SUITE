@@ -455,3 +455,57 @@ class StartupErrors(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 crash.run_guarded(lambda: (_ for _ in ()).throw(SystemExit(2)))
             box.assert_not_called()
+
+
+class FFmpegFallback(unittest.TestCase):
+    """A system FFmpeg without SVT-AV1 or Opus must not block converting when the bundled one has them."""
+
+    def setUp(self):
+        from unittest import mock
+        from sibyl.core import tools
+        self.tools = tools
+        self.encs = {"/usr/bin/ffmpeg": frozenset({"libx264", "aac"}),
+                     "/venv/imageio/ffmpeg": frozenset({"libsvtav1", "libopus", "libx264"})}
+        self.patches = [
+            mock.patch.object(tools.shutil, "which", lambda name: "/usr/bin/ffmpeg" if name == "ffmpeg" else None),
+            mock.patch.object(tools, "_bundled_ffmpeg", lambda: "/venv/imageio/ffmpeg"),
+            mock.patch.object(tools, "encoders_of", lambda ff: self.encs.get(ff, frozenset())),
+            mock.patch.object(tools._settings, "get", lambda key, default=None: self.custom if key == "ffmpeg" else ""),
+        ]
+        self.custom = ""
+        for p in self.patches:
+            p.start()
+        tools.encoders.cache_clear()
+
+    def tearDown(self):
+        for p in self.patches:
+            p.stop()
+        self.tools.encoders.cache_clear()
+
+    def test_falls_back_to_bundled_when_system_lacks_encoders(self):
+        from sibyl.music import convert
+        from sibyl.video import jobs
+        self.assertEqual(self.tools.ffmpeg_path(), "/usr/bin/ffmpeg")
+        self.assertEqual(jobs.ffmpeg(), "/venv/imageio/ffmpeg")
+        self.assertTrue(jobs.encoder_available())
+        self.assertEqual(self.tools.ffmpeg_for(convert.ENCODER), "/venv/imageio/ffmpeg")
+
+    def test_system_ffmpeg_wins_when_it_has_them(self):
+        from sibyl.video import jobs
+        self.encs["/usr/bin/ffmpeg"] = frozenset({"libsvtav1", "libopus"})
+        self.assertEqual(jobs.ffmpeg(), "/usr/bin/ffmpeg")
+
+    def test_custom_choice_wins_when_it_has_them(self):
+        from sibyl.video import jobs
+        with tempfile.NamedTemporaryFile() as fh:
+            self.custom = fh.name
+            self.encs[fh.name] = frozenset({"libsvtav1", "libopus"})
+            self.assertEqual(jobs.ffmpeg(), fh.name)
+            self.encs[fh.name] = frozenset({"libopus"})
+            self.assertEqual(jobs.ffmpeg(), "/venv/imageio/ffmpeg")
+
+    def test_none_has_them(self):
+        from sibyl.video import jobs
+        self.encs["/venv/imageio/ffmpeg"] = frozenset()
+        self.assertIsNone(jobs.ffmpeg())
+        self.assertFalse(jobs.encoder_available())

@@ -142,11 +142,12 @@ class Converter:
         self.proc: subprocess.Popen | None = None
 
     def run(self, plan: Plan, progress: Callable[[int, int, ConvertJob], None]) -> None:
-        ff = tools.ffmpeg_path()
-        if not ff:
+        if not tools.ffmpeg_path():
             raise RuntimeError("FFmpeg was not found. Install it from Settings › Components.")
-        if ENCODER not in tools.encoders():
-            raise RuntimeError("This FFmpeg has no Opus encoder (libopus). Install FFmpeg from Settings › Components.")
+        ff = tools.ffmpeg_for(ENCODER)  # the system FFmpeg if it has libopus, else the bundled one
+        if not ff:
+            raise RuntimeError("No FFmpeg on this computer has the Opus encoder (libopus). "
+                               "Install FFmpeg for Sibyl from Settings › Components.")
         todo = plan.todo
         for i, job in enumerate(todo):
             if self.cancel.is_set():

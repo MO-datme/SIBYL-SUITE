@@ -1,4 +1,4 @@
-"""Video conversion: profiles, safe output names, and a queue that keeps going past a failed job."""
+"""Video conversion: one fixed AV1 + Opus recipe, safe output names, and a queue that keeps going past a failed job."""
 from __future__ import annotations
 
 import math
@@ -35,8 +35,17 @@ LOG_DIR = paths.folder("state", "video_logs")
 QUEUE_FILE = paths.folder("state") / "video_queue.json"
 
 
+NO_ENCODER = ("No FFmpeg on this computer has the AV1 (SVT-AV1) and Opus encoders. "
+              "Install FFmpeg for Sibyl from Settings › Components.")
+
+
+def ffmpeg() -> str | None:
+    """The FFmpeg that can run the recipe: the chosen or system one if it has SVT-AV1 and Opus, else the bundled one."""
+    return tools.ffmpeg_for(ENCODER, "libopus")
+
+
 def encoder_available() -> bool:
-    return ENCODER in tools.encoders() and "libopus" in tools.encoders()
+    return ffmpeg() is not None
 
 
 def recipe_text() -> str:
@@ -291,9 +300,9 @@ class QueueRunner:
         partial = dst.with_name(dst.stem + ".partial" + dst.suffix)
         try:
             with open(log_path, "w", encoding="utf-8", errors="replace") as log:
-                ff = tools.ffmpeg_path()
+                ff = ffmpeg()
                 if not ff:
-                    raise RuntimeError("FFmpeg was not found. Install it from Settings › Components.")
+                    raise RuntimeError(NO_ENCODER)
                 if not os.path.exists(job.src):
                     raise FileNotFoundError("The source file is missing.")
                 info = probe(job.src)
@@ -398,9 +407,9 @@ class QueueRunner:
 def estimate(job: Job, seconds: float = 20.0, on_proc: Callable | None = None) -> dict:
     """Encode a short sample from the middle of the source and project the full size and time."""
     import tempfile
-    ff = tools.ffmpeg_path()
+    ff = ffmpeg()
     if not ff:
-        raise RuntimeError("FFmpeg was not found.")
+        raise RuntimeError(NO_ENCODER)
     info = probe(job.src)
     if info.error or not info.video:
         raise RuntimeError(info.error or "No video stream")

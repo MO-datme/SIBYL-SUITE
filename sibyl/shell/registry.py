@@ -18,13 +18,13 @@ class Workspace:
 
 WORKSPACES = (
     Workspace("home", "Home", "home", "", "sibyl.home.page", "HomeWorkspace",
-              "Your daily dashboard: word of the day, tarot and runes, markets and forecasts at a glance."),
+              "Your daily dashboard: word of the day, tarot, runes, the sky, the Plate Vault and markets."),
     Workspace("music", "Music", "music", "Media", "sibyl.music.page", "MusicWorkspace",
               "Play your music library, build playlists and a queue, convert albums and design cover art."),
     Workspace("video", "Video", "video", "Media", "sibyl.video.page", "VideoWorkspace",
-              "Watch video with real playback, then shrink files to AV1, HEVC or H.264 in a safe queue."),
+              "Watch video with real playback, then shrink files to AV1 in one click, in a safe queue."),
     Workspace("markets", "Markets", "chart", "Insight", "sibyl.markets.page", "MarketsWorkspace",
-              "Price history for crypto, currencies and stocks, with signals, source details and CSV."),
+              "Price history for crypto, currencies, stocks, commodities and rates, with signals and a projection."),
     Workspace("forecast", "Forecast", "cloud", "Insight", "sibyl.forecast.page", "ForecastWorkspace",
               "Turn the news into scored forecasts with a model running on your own computer."),
     Workspace("orrery", "Orrery", "orbit", "Insight", "sibyl.orrery.page", "OrreryWorkspace",
