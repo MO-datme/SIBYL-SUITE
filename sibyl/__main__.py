@@ -1,3 +1,4 @@
+from sibyl.core.crash import run_guarded
 from sibyl.main import main
 
-raise SystemExit(main())
+raise SystemExit(run_guarded(main))

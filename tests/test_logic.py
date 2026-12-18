@@ -136,7 +136,7 @@ class MusicFiles(unittest.TestCase):
         from sibyl.music.convert import make_plan
         with tempfile.TemporaryDirectory() as d:
             with self.assertRaises(ValueError):
-                make_plan(Path(d), Path(d) / "out", "opus")
+                make_plan(Path(d), Path(d) / "out")
 
     def test_m3u_round_trip(self):
         from sibyl.music.playlists import Playlists
@@ -164,10 +164,40 @@ class VideoNames(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             src = Path(d) / "clip.mkv"
             src.write_bytes(b"x")
-            out = output_path(str(src), "", "mkv", "AV1", False)
+            out = output_path(str(src), "", False)
             self.assertNotEqual(out, src)
             out.write_bytes(b"y")
-            self.assertNotEqual(output_path(str(src), "", "mkv", "AV1", False), out)
+            self.assertNotEqual(output_path(str(src), "", False), out)
+
+    def test_one_fixed_recipe(self):
+        from sibyl.video import jobs
+        from sibyl.video.probe import MediaInfo, Stream
+
+        def info(w, h, *channels, fps=23.976, subs=(), default=None):
+            st = [Stream(0, "video", "h264", width=w, height=h, fps=fps)]
+            st += [Stream(i + 1, "audio", "dts", channels=c, default=(i == default)) for i, c in enumerate(channels)]
+            st += [Stream(9, "subtitle", c) for c in subs]
+            return MediaInfo("/x/a.mp4", streams=st)
+
+        self.assertEqual(jobs.scale_filter(info(3840, 2160)), "scale=-2:720:flags=lanczos")
+        self.assertEqual(jobs.scale_filter(info(1080, 1920)), "scale=720:-2:flags=lanczos")  # portrait phone video
+        self.assertIsNone(jobs.scale_filter(info(1280, 720)))   # never upscaled
+        self.assertIsNone(jobs.video_filter(info(640, 480)))
+        self.assertEqual(jobs.video_filter(info(1920, 1080, fps=60)), "scale=-2:720:flags=lanczos,fps=30.000000")
+        self.assertEqual(jobs.video_filter(info(1280, 720, fps=50)), "fps=25.000000")
+        self.assertEqual(jobs.video_filter(info(1280, 720, fps=120)), "fps=30.000000")
+        self.assertIsNone(jobs.video_filter(info(1280, 720, fps=29.97)))
+        cmd = jobs.build_command("ffmpeg", jobs.Job("/x/a.mp4", "/y/a.mkv"),
+                                 info(1920, 1080, 6, 2, 1, subs=("mov_text",), default=1), "/y/p.mkv")
+        s = " ".join(cmd)
+        self.assertIn("-c:v libsvtav1 -crf 32 -preset 5 -pix_fmt yuv420p10le -g 240", s)
+        self.assertIn("-map 0:2 -c:a libopus -vbr on -b:a 128k -ac 2", s)  # only the default track, as stereo
+        self.assertEqual(cmd.count("-c:a"), 1)
+        self.assertNotIn("0:a", s)
+        self.assertIn("-c:s:0 srt", s)
+        self.assertTrue(cmd[-1].endswith(".mkv"))
+        mono = " ".join(jobs.build_command("ffmpeg", jobs.Job("/x/a.mp4", "/y/a.mkv"), info(640, 480, 1), "/y/p.mkv"))
+        self.assertIn("-map 0:1 -c:a libopus -vbr on -b:a 64k -ac 1", mono)
 
     def test_subtitles(self):
         from sibyl.video.subtitles import SubtitleTrack
@@ -242,8 +272,8 @@ class Markets(unittest.TestCase):
         from sibyl.markets import data
         s = data.Router().history(data.Market("ZZZ", "", "stock"), "1d")
         self.assertFalse(s.ok)
-        self.assertEqual(s.status, "setup")
-        self.assertTrue(all(a.kind == "setup" for a in s.attempts))
+        self.assertTrue(s.attempts)
+        self.assertTrue(all(a.kind != "ok" and a.message for a in s.attempts))
 
 
 class Forecast(unittest.TestCase):
@@ -322,6 +352,19 @@ class Store(unittest.TestCase):
 
 
 class PlateVault(unittest.TestCase):
+    def test_inks_are_purple_blue_and_brighten_by_band(self):
+        from PySide6.QtGui import QColor
+
+        from sibyl.home.marble_archive import INKS_DARK, INKS_LIGHT
+        for ramp in (INKS_DARK, INKS_LIGHT):
+            self.assertEqual(len(ramp), 10)
+            light = [QColor(c).lightness() for c in ramp]
+            self.assertEqual(light, sorted(light))
+            for c in ramp:
+                q = QColor(c)
+                self.assertTrue(q.blue() > q.red() > q.green() or q.blue() > q.green(), c)
+                self.assertTrue(230 <= q.hslHue() <= 260, c)
+
     def test_archive_loads_and_every_plate_turns(self):
         from sibyl.home.marble_archive import Statue
         st = Statue()
@@ -342,5 +385,127 @@ class PlateVault(unittest.TestCase):
         self.assertTrue(art.strip())
 
 
+class TarotAndRuneArt(unittest.TestCase):
+    def test_every_card_and_rune_has_art(self):
+        from sibyl.home import content
+        deck = content.tarot_deck()
+        self.assertEqual(len(deck), 78)
+        self.assertEqual(len({c["id"] for c in deck}), 78)
+        missing = [c["id"] for c in deck if not content.tarot_image(c).is_file()]
+        missing += [r[0] for r in content.RUNES if not content.rune_image(r).is_file()]
+        self.assertEqual(missing, [])
+        self.assertTrue(content.tarot_back().is_file())
+
+    def test_oswald_wirth_majors_reversed_runes_and_meanings(self):
+        from sibyl.home import content
+        deck = content.tarot_deck()
+        self.assertEqual(content.deck_pool("oswald-wirth"), 22)
+        for c in deck[:22]:
+            self.assertIn("oswald-wirth", str(content.tarot_image(c, "oswald-wirth")))
+        self.assertIn("rider-waite-smith", str(content.tarot_image(deck[40], "oswald-wirth")))  # borrowed minor
+        self.assertEqual(content.deck_titles("oswald-wirth")["the-magician"], "Le Bateleur")
+        self.assertTrue(all(c["upright"] and c["reversed"] and c.get("keywords_upright") for c in deck))
+        reversible = [r[0] for r in content.RUNES if content.rune_reversible(r)]
+        self.assertEqual(len(reversible), 15)
+        for name in ("Gebo", "Hagalaz", "Naudiz", "Isa", "Jera", "Eihwaz", "Sowilo", "Ingwaz", "Dagaz"):
+            self.assertNotIn(name, reversible)
+        fehu = content.RUNES[0]
+        self.assertNotEqual(content.rune_reading(fehu, True)[1], content.rune_reading(fehu, False)[1])
+        isa = next(r for r in content.RUNES if r[0] == "Isa")
+        self.assertEqual(content.rune_reading(isa, True), content.rune_reading(isa, False))
+
+
 if __name__ == "__main__":
     unittest.main()
+
+
+class StartupErrors(unittest.TestCase):
+    def test_windowless_failure_is_logged_and_reported(self):
+        import sys
+        from unittest import mock
+        from sibyl.core import crash
+        shown = []
+
+        def broken():
+            raise ImportError("DLL load failed while importing QtCore")
+
+        old = sys.stdout, sys.stderr
+        try:
+            sys.stdout = sys.stderr = None  # as under pythonw.exe
+            with mock.patch.object(crash, "show_error", shown.append):
+                self.assertEqual(crash.run_guarded(broken), 1)
+        finally:
+            import faulthandler
+            faulthandler.disable()
+            if sys.stderr is not old[1]:
+                sys.stderr.close()
+            sys.stdout, sys.stderr = old
+        log = crash.log_path().read_text(encoding="utf-8")
+        self.assertIn("starting", log)
+        self.assertIn("DLL load failed", log)
+        self.assertEqual(len(shown), 1)
+        self.assertIn("could not start", shown[0])
+        self.assertIn(str(crash.log_path()), shown[0])
+
+    def test_console_start_is_left_alone(self):
+        from unittest import mock
+        from sibyl.core import crash
+        with mock.patch.object(crash, "show_error") as box:
+            self.assertEqual(crash.run_guarded(lambda: 0), 0)
+            with self.assertRaises(SystemExit):
+                crash.run_guarded(lambda: (_ for _ in ()).throw(SystemExit(2)))
+            box.assert_not_called()
+
+
+class FFmpegFallback(unittest.TestCase):
+    """A system FFmpeg without SVT-AV1 or Opus must not block converting when the bundled one has them."""
+
+    def setUp(self):
+        from unittest import mock
+        from sibyl.core import tools
+        self.tools = tools
+        self.encs = {"/usr/bin/ffmpeg": frozenset({"libx264", "aac"}),
+                     "/venv/imageio/ffmpeg": frozenset({"libsvtav1", "libopus", "libx264"})}
+        self.patches = [
+            mock.patch.object(tools.shutil, "which", lambda name: "/usr/bin/ffmpeg" if name == "ffmpeg" else None),
+            mock.patch.object(tools, "_bundled_ffmpeg", lambda: "/venv/imageio/ffmpeg"),
+            mock.patch.object(tools, "encoders_of", lambda ff: self.encs.get(ff, frozenset())),
+            mock.patch.object(tools._settings, "get", lambda key, default=None: self.custom if key == "ffmpeg" else ""),
+        ]
+        self.custom = ""
+        for p in self.patches:
+            p.start()
+        tools.encoders.cache_clear()
+
+    def tearDown(self):
+        for p in self.patches:
+            p.stop()
+        self.tools.encoders.cache_clear()
+
+    def test_falls_back_to_bundled_when_system_lacks_encoders(self):
+        from sibyl.music import convert
+        from sibyl.video import jobs
+        self.assertEqual(self.tools.ffmpeg_path(), "/usr/bin/ffmpeg")
+        self.assertEqual(jobs.ffmpeg(), "/venv/imageio/ffmpeg")
+        self.assertTrue(jobs.encoder_available())
+        self.assertEqual(self.tools.ffmpeg_for(convert.ENCODER), "/venv/imageio/ffmpeg")
+
+    def test_system_ffmpeg_wins_when_it_has_them(self):
+        from sibyl.video import jobs
+        self.encs["/usr/bin/ffmpeg"] = frozenset({"libsvtav1", "libopus"})
+        self.assertEqual(jobs.ffmpeg(), "/usr/bin/ffmpeg")
+
+    def test_custom_choice_wins_when_it_has_them(self):
+        from sibyl.video import jobs
+        with tempfile.NamedTemporaryFile() as fh:
+            self.custom = fh.name
+            self.encs[fh.name] = frozenset({"libsvtav1", "libopus"})
+            self.assertEqual(jobs.ffmpeg(), fh.name)
+            self.encs[fh.name] = frozenset({"libopus"})
+            self.assertEqual(jobs.ffmpeg(), "/venv/imageio/ffmpeg")
+
+    def test_none_has_them(self):
+        from sibyl.video import jobs
+        self.encs["/venv/imageio/ffmpeg"] = frozenset()
+        self.assertIsNone(jobs.ffmpeg())
+        self.assertFalse(jobs.encoder_available())

@@ -41,6 +41,25 @@ def ffmpeg_path() -> str | None:
     return shutil.which("ffmpeg") or _bundled_ffmpeg()
 
 
+def ffmpeg_candidates() -> list[str]:
+    """Every FFmpeg Sibyl could use, best first: the one chosen in Settings, the system's, then the bundled one."""
+    found = []
+    custom = _settings.get("ffmpeg")
+    for exe in (custom if custom and Path(custom).is_file() else None, shutil.which("ffmpeg"), _bundled_ffmpeg()):
+        if exe and exe not in found:
+            found.append(exe)
+    return found
+
+
+def ffmpeg_for(*needed: str) -> str | None:
+    """The first FFmpeg (in ffmpeg_candidates order) that has every encoder named, or None.
+    A system FFmpeg without SVT-AV1 or Opus then falls back to the bundled build instead of blocking conversion."""
+    for exe in ffmpeg_candidates():
+        if set(needed) <= encoders_of(exe):
+            return exe
+    return None
+
+
 def ffprobe_path() -> str | None:
     custom = _settings.get("ffprobe")
     if custom and Path(custom).is_file():
@@ -58,14 +77,23 @@ def ffprobe_path() -> str | None:
 
 def set_custom(tool: str, path: str) -> None:
     _settings.set(tool, path)
+    clear_caches()
+
+
+def clear_caches() -> None:
     encoders.cache_clear()
+    encoders_of.cache_clear()
 
 
 @functools.lru_cache(maxsize=1)
 def encoders() -> frozenset[str]:
+    """Encoders of the FFmpeg shown in Settings (ffmpeg_path)."""
     ff = ffmpeg_path()
-    if not ff:
-        return frozenset()
+    return encoders_of(ff) if ff else frozenset()
+
+
+@functools.lru_cache(maxsize=8)
+def encoders_of(ff: str) -> frozenset[str]:
     try:
         out = subprocess.run([ff, "-hide_banner", "-encoders"], capture_output=True, text=True, timeout=20,
                              **no_window()).stdout

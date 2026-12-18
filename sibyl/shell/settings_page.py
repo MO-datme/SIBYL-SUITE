@@ -17,7 +17,7 @@ from sibyl.shell.base import WorkspaceBase
 appearance = Settings("appearance", {"mode": "dark", "accent": "Iris"})
 
 SHORTCUTS = [
-    ("Ctrl+K", "Search workspaces and actions"), ("Ctrl+1 … Ctrl+8", "Switch workspace"), ("F1", "Welcome guide"),
+    ("Ctrl+K", "Search workspaces and actions"), ("Ctrl+1 … Ctrl+9", "Switch workspace"), ("F1", "Welcome guide"),
     ("Space", "Music or video: play / pause (when a list or player has focus)"), ("Ctrl+F", "Music: search library"),
     ("Ctrl+→ / Ctrl+←", "Music: next / previous"), ("F / Esc", "Video: full screen / leave"),
     ("← / →", "Video: back / forward 5 seconds"), ("Ctrl+R", "Passphrase: new phrase"),
@@ -54,8 +54,9 @@ class SettingsWorkspace(WorkspaceBase):
         if getattr(sys, "frozen", False):
             self.install_btn.hide()
         help_text = ui.label(
-            "Other ways to get FFmpeg: on Fedora KDE run <b>sudo dnf install ffmpeg-free</b> (or <b>ffmpeg</b> from "
-            "RPM Fusion for H.264/HEVC encoders); on Windows 10 run <b>winget install Gyan.FFmpeg</b> in a terminal, "
+            "Converting needs SVT-AV1 (video) and Opus (both). If the FFmpeg above lacks them, Sibyl uses its own "
+            "copy from <i>Install FFmpeg for Sibyl</i>. Other ways to get one: on Fedora KDE run "
+            "<b>sudo dnf install ffmpeg-free</b>; on Windows 10 run <b>winget install Gyan.FFmpeg</b> in a terminal, "
             "then restart Sibyl.", "Muted", wrap=True)
         self.pkg_status = ui.label("", "Faint", wrap=True)
         comp.add(self.ff_status, self.enc_status, ui.hbox(browse, self.install_btn, "stretch"), help_text,
@@ -100,18 +101,21 @@ class SettingsWorkspace(WorkspaceBase):
         self.refresh_components()
 
     def refresh_components(self):
-        tools.encoders.cache_clear()
+        tools.clear_caches()
         ff = tools.ffmpeg_path()
         if ff:
             self.ff_status.setText(f"<b>FFmpeg found</b>: {ff}<br><span>{tools.ffmpeg_version()}</span>")
             enc = tools.encoders()
-            wanted = ["libsvtav1", "libaom-av1", "libx265", "libx264", "hevc_nvenc", "h264_nvenc", "av1_nvenc",
-                      "hevc_qsv", "h264_qsv", "hevc_amf", "h264_amf", "hevc_vaapi", "h264_vaapi", "libopus",
-                      "libmp3lame", "aac", "flac"]
-            have = [e for e in wanted if e in enc]
+            wanted = ["libsvtav1", "libopus"]  # all the one-click converters use
             missing = [e for e in wanted if e not in enc]
-            self.enc_status.setText("Encoders available: " + (", ".join(have) or "none") +
-                                    ("<br>Not in this build: " + ", ".join(missing) if missing else ""))
+            if not missing:
+                note = "Has SVT-AV1 and Opus: video and music conversion use it."
+            else:
+                other = tools.ffmpeg_for(*wanted)
+                note = (f"Missing {', '.join(missing)}. " +
+                        (f"Converting uses {other} instead." if other else
+                         "Install FFmpeg for Sibyl below to convert."))
+            self.enc_status.setText(note)
         else:
             self.ff_status.setText("<b>FFmpeg not found.</b> Playback still works; conversion needs FFmpeg.")
             self.enc_status.setText("")

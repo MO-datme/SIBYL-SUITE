@@ -144,7 +144,7 @@ def _from_banner(info: MediaInfo, text: str) -> MediaInfo:
         pass
     for m in re.finditer(r"Stream #0:(\d+)(?:\[\w+\])?(?:\((\w+)\))?: (Video|Audio|Subtitle): (\w+)([^\n]*)", text):
         idx, lang, kind, codec, rest = m.groups()
-        st = Stream(int(idx), kind.lower(), codec, lang or "")
+        st = Stream(int(idx), kind.lower(), codec, lang or "", default="(default)" in rest)
         if kind == "Video":
             if "attached pic" in rest:
                 continue

@@ -6,20 +6,21 @@ Read this first, then `docs/DESIGN.md` (feature map and design reasons) and `CHA
 
 Sibyl Suite is a desktop app for **Windows 10/11** and **Linux (Fedora KDE is the main target)**. It rebuilds the
 functionality of the owner's earlier program, *Marble Oracle 0.5.5* (Python/Tk), with a new design and layout.
-It has eight workspaces in one window:
+It has nine workspaces in one window:
 
 | Workspace | Package | What it does |
 |---|---|---|
-| Home | `sibyl/home` | Greeting, Latin word of the day (with IPA and speech), orrery and moon phase, tarot, runes, the **Plate Vault** rotating ASCII statues, market and forecast glances, a Latin saying |
-| Music | `sibyl/music` | Library (SQLite), playlists (JSON plus M3U), shuffle bags and repeat modes, hold-to-fast-forward, converter (Opus/MP3/AAC/Vorbis/FLAC), cover designer, MusicBrainz/Cover Art Archive lookup |
-| Video | `sibyl/video` | Player with subtitles, A–B loop, frame step, compare. AV1/HEVC/H.264 and GPU encode queue with logs, estimates and tidy names. HDR detection |
+| Home | `sibyl/home` | Three labelled bands. Today: Latin word of the day (with IPA and speech), a Latin saying, a gilded orrery medallion and moon phase. Readings: tarot and runes. Your desk: market and forecast glances, Jump to, the **Plate Vault** rotating ASCII statues |
+| Music | `sibyl/music` | Library (SQLite), playlists (JSON plus M3U), shuffle bags and repeat modes, hold-to-fast-forward, one-click converter (Opus 80 kb/s, one cover per album folder), cover designer, MusicBrainz/Cover Art Archive lookup |
+| Video | `sibyl/video` | Player with subtitles, A–B loop, frame step, compare. One-click AV1 (720p/30 fps max) + Opus encode queue with logs, estimates and tidy names. HDR detection |
 | Markets | `sibyl/markets` | Watchlist, 1–9 chart grid, line/candles, SMA/EMA/RSI/Bollinger, several data providers with fallback, cooldowns and a disk cache, CSV import/export |
 | Forecast | `sibyl/forecast` | Local LLM (LM Studio or any OpenAI-compatible server on localhost), RSS evidence, outlooks, questions, ledger with Brier/log-loss/calibration, `.ics` calendar export, gloom index |
+| Orrery | `sibyl/orrery` | The Gilded Orrery: live Sun, Moon and planets at their true directions (painted sprites, zodiac ring), selected-body card, where each stands from Earth, *Today's sky* reading with a disclaimer, and Now / 1 day/s / 1 month/s / ±10-year time controls |
 | Passphrase | `sibyl/keys` | DICEKEY signature (≈44.33 bits, rerolls per part), EFF passphrases, passwords, a clipboard that clears after 60 s |
 | Typing | `sibyl/typing_trainer` | Adaptive lessons, Word Sprint, Keyfall, Sentence Lab, progress history |
 | Settings | `sibyl/shell/settings_page.py` | Theme (dark/light plus 5 accents), FFmpeg status and install, data folders, shortcuts, about |
 
-Version: see `sibyl/__init__.py` (1.0.3 at the time of writing).
+Version: see `sibyl/__init__.py` (1.0.10 at the time of writing).
 
 ## 2. Ground rules from the owner (keep to these)
 
@@ -56,7 +57,7 @@ Do not switch back to the full `PySide6` package: it pulls in WebEngine, which i
 ## 4. Tests and checks
 
 ```bash
-SIBYL_OFFLINE=1 QT_QPA_PLATFORM=offscreen python -m unittest tests.test_logic tests.test_gui   # 33 tests, ~10 s
+SIBYL_OFFLINE=1 QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests -t .   # 117 tests, ~20 s
 ruff check --select F sibyl tests
 ```
 
@@ -65,6 +66,7 @@ ruff check --select F sibyl tests
   Vault archive and fallback.
 * `tests/test_gui.py` opens every workspace offscreen and checks that every command-palette command resolves.
 * `tools/dev/screenshot.py` takes a screenshot of a workspace with no display. Use it to check layout.
+* `tools/dev/record_draw.py` records the Home tarot or rune animation as a GIF with no display.
 * `tools/dev/fake_llm.py` is a fake LM Studio on `127.0.0.1:1234`, for exercising Forecast end to end.
 * On a headless Debian/Ubuntu box, Qt needs: `libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3 libpulse0`.
 
@@ -80,6 +82,8 @@ ruff check --select F sibyl tests
   * `net` is the HTTP layer, with `NetError.kind` set to network, http, rate_limited, auth, server, disabled or invalid.
   * `tools` finds FFmpeg (system, or the imageio-ffmpeg fallback), lists encoders, stops process trees and opens paths.
   * `worker.run_async` runs work on QThreadPool.
+  * `crash.run_guarded` wraps startup: with no console it sends output to the launcher log and shows a fatal
+    error in a native (non-Qt) message box. `__main__.py` and `tools/entry.py` go through it.
   * `theme` holds the tokens and QSS. `icons` holds the inline SVG icons.
   * `ui` holds the widget kit: Card, Page, PageHeader, Segmented, Badge, EmptyState, StatTile, FlowLayout and toast.
 * Each workspace splits **logic** (`engine.py`, `db.py`, `jobs.py`, `data.py`, …) from **UI** (`page.py`). Tests
@@ -93,9 +97,15 @@ ruff check --select F sibyl tests
 ## 6. Status: what is verified and what is not
 
 Verified in a Linux container (offscreen Qt):
-* All tests pass. Every workspace opens.
-* Music: scan, tags, Opus conversion with an embedded cover, and re-planning that skips files already converted.
-* Video: real FFmpeg encodes to AV1, HEVC and H.264 on a test clip, with progress and estimates.
+* All tests pass (117 at 1.0.10). Every workspace opens.
+* Music: scan, tags, the one-click Opus conversion (80 kb/s, a fake-stereo file saved as mono, one 400 px
+  `cover.jpg` per album folder, an already-small MP3 copied as it is), and re-planning that skips files already
+  converted.
+* Video: the one-click AV1 + Opus recipe on generated test clips with FFmpeg 6.1 and with the bundled FFmpeg 9.0:
+  1080p60 scaled to 720p30, extra audio tracks dropped, 5.1 downmixed to stereo, subtitles kept, with progress and
+  the 20-second estimate.
+* Home: the tarot and rune animations, recorded frame by frame with `tools/dev/record_draw.py`; the Orrery maths
+  against the package's nine test values.
 * Forecast: the full flow against `tools/dev/fake_llm.py` (outlook, ask, resolve, track record, `.ics`).
 * Markets: CSV import and charting. The router reports each source's status correctly when the network is blocked.
 * Linux launcher: a simulated double-click (no terminal, stub Konsole), the first-run install, a second start and a
@@ -107,19 +117,30 @@ Verified in a Linux container (offscreen Qt):
    machine. If it still fails, ask for `~/.local/share/SibylSuite/launcher-log.txt` or for the output of
    `./start-sibyl-linux.sh` run in Konsole.
 2. **A real Windows 10 machine** (the `.bat`, winget install, pythonw, media keys, the clipboard history exclusion).
-3. **Live market providers** (Coinbase, Kraken, Bitstamp, CoinGecko, Frankfurter, Stooq, Tiingo, Alpha Vantage,
-   Twelve Data, Yahoo as opt-in) and live RSS feeds. The development sandbox blocked those hosts, so they were tested
-   only with mocks.
-4. **GPU encoders** (NVENC, QSV, AMF, VAAPI). `video/jobs.gpu_works` test-encodes before offering them.
+3. **Live market providers** and live RSS feeds. The development sandbox blocked every market host, so all
+   providers were tested only with replies recorded from their docs. Least certain: OKX's row layout, Bitfinex
+   names for POL/TON/ARB/BNB, Nasdaq.com's codes for BRK.B and VIX, CNBC dates for non-US markets, the ECB CSV
+   column names and the `currency-api.pages.dev` mirror. *Source details* lists each source's result, so a live run
+   shows quickly which ones work.
+4. **AV1 playback on real hardware.** PySide6's FFmpeg decodes AV1 only through the GPU. The "can't show AV1"
+   warning (no video frames 4 s into playback) was tested only offscreen, where no frames arrive at all.
 5. QtTextToSpeech needs a system voice. On Fedora: `speech-dispatcher` and `espeak-ng`.
+
+**Waiting on the owner:**
+* Marble Oracle's recorded Latin pronunciation voices. The owner asked for them (a second exception to rule 1), but
+  the Marble Oracle 0.5.5 source is not on GitHub or in the project files, so this is on hold until they upload it.
+  *Say it* on Home (`sibyl/home/page.py`) uses the system voice until then.
+* Whether to rebuild the train scene (see section 7). The owner has been asked and has not answered.
+* Yahoo Finance, Nasdaq.com and CNBC are on by default although their terms restrict automated use. The owner was
+  told this and has kept them on so far.
 
 ## 7. Known gaps and ideas
 
-* Marble Oracle's animated train "transmission" scene on Home was not rebuilt. The orrery took its place. The owner
+* Marble Oracle's animated train "transmission" scene on Home was not rebuilt. The orrery took its place (now the
+  owner's Gilded Orrery package: `sibyl/orrery/core.py` is a port of its `orrery-core.js`, which stays the source of
+  truth; don't change the maths, and keep `tests/test_orrery.py` passing). The owner
   has not said whether they want it, so ask before building it, and remember rule 1.
-* The Home "Saying" card is tall and mostly empty in wide layouts. The grid could be rebalanced.
 * There is no auto-update. Launchers reinstall dependencies only when `requirements.txt` changes.
-* The Windows launcher has no equivalent of the Linux log-and-dialog error path yet. It could use one.
 
 ## 8. Where things came from
 
@@ -128,3 +149,12 @@ Verified in a Linux container (offscreen Qt):
 * The EFF long wordlist is under CC BY 3.0 US. The Plate Vault casts are from SMK Open (CC0). See `sibyl/data/CREDITS.md`.
 * History: 1.0.0 was the full rebuild. 1.0.1 tried procedural marble statues, which the owner rejected. 1.0.2 brought
   in the original Plate Vault. 1.0.3 fixed the Linux launcher's silent double-click.
+  1.0.4 rebalanced the Home bottom row and gave the Windows start an error log and message box. 1.0.5 combined
+  that with the RWS tarot and rune art, keyless Markets sources with a projection, and one-click AV1/Opus converters.
+  1.0.6 drew the Plate Vault statues in a light purple-blue to match the suite. 1.0.7 added the owner's Gilded
+  Orrery (a workspace and the Home medallion). 1.0.8 combined everything open with the Oswald Wirth deck, reversed
+  runes and the asset package's meanings. 1.0.9 fixed what a review of all that work found (out-of-date text in the
+  app and the docs, and an FFmpeg fallback: a system FFmpeg without SVT-AV1 or Opus no longer blocks converting,
+  because the bundled copy is used), and went to `main` as one pull request that replaced the five separate ones.
+  1.0.10 reorganised Home into three labelled bands (Today, Readings, Your desk), because the owner found it a
+  jumbled mess; see "Home layout" in `docs/DESIGN.md`.

@@ -177,14 +177,18 @@ class WelcomeDialog(QDialog):
     def __init__(self, parent):
         super().__init__(parent)
         self.setWindowTitle(f"Welcome to {APP_NAME}")
-        self.resize(760, 560)
+        self.resize(780, 700)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(28, 24, 28, 20)
         lay.setSpacing(12)
         lay.addWidget(ui.label(f"Welcome to {APP_NAME}", "PageTitle"))
-        lay.addWidget(ui.label("Seven workspaces in one window. Everything runs on your computer; nothing needs an "
-                               "account. The few online features (market history, news feeds, album lookups) only run "
-                               "when you ask.", "PageSubtitle", wrap=True))
+        count = len(registry.WORKSPACES)  # Settings included
+        words = {8: "Eight", 9: "Nine", 10: "Ten", 11: "Eleven", 12: "Twelve"}
+        lay.addWidget(ui.label(f"{words.get(count, str(count))} workspaces in one window. Everything runs on your "
+                               "computer; nothing needs an account. Market prices are fetched when Home or Markets "
+                               "opens and every 15 minutes while Markets is open; news feeds and album lookups only "
+                               "when you ask. Start with --offline to turn the network off.",
+                               "PageSubtitle", wrap=True))
         grid = QVBoxLayout()
         grid.setSpacing(6)
         for ws in registry.WORKSPACES:
@@ -200,7 +204,7 @@ class WelcomeDialog(QDialog):
         card = ui.Card()
         card.add(grid)
         lay.addWidget(card, 1)
-        lay.addWidget(ui.label("Tips: Ctrl+K searches every workspace and action. Ctrl+1 to Ctrl+8 switch workspaces. "
+        lay.addWidget(ui.label("Tips: Ctrl+K searches every workspace and action. Ctrl+1 to Ctrl+9 switch workspaces. "
                                "Space plays or pauses music. F1 opens this guide again.", "Muted", wrap=True))
         close = ui.button("Get started", primary=True, on_click=self.accept)
         lay.addLayout(ui.hbox("stretch", close))

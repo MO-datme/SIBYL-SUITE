@@ -146,11 +146,14 @@ QToolTip {{ background: {t.surface2}; color: {t.text}; border: 1px solid {t.bord
 /* Page chrome */
 #PageTitle {{ font-size: 20pt; font-weight: 700; }}
 #PageSubtitle {{ color: {t.muted}; font-size: 10pt; }}
+#BandTitle {{ color: {t.faint}; font-size: 8.5pt; font-weight: 650; letter-spacing: 1.5px; padding: 6px 2px 0 2px; }}
 #SectionTitle {{ font-size: 11.5pt; font-weight: 650; }}
 #Muted {{ color: {t.muted}; }}
 #Faint {{ color: {t.faint}; font-size: 9pt; }}
 #Big {{ font-size: 26pt; font-weight: 700; }}
 #Huge {{ font-size: 34pt; font-weight: 700; }}
+#Quote {{ font-family: "Georgia", "Noto Serif", "DejaVu Serif", serif; font-size: 17pt; }}
+#QuoteMark {{ color: {t.accent}; font-family: "Georgia", "Noto Serif", "DejaVu Serif", serif; font-size: 48pt; }}
 #Mono {{ font-family: "{mono_font_family()}"; }}
 #Card {{ background: {t.surface}; border: 1px solid {t.border}; border-radius: 12px; }}
 #CardFlat {{ background: {t.surface2}; border: none; border-radius: 10px; }}

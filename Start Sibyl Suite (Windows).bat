@@ -9,6 +9,7 @@ set "HERE=%~dp0"
 set "VENV=%LOCALAPPDATA%\SibylSuite\venv"
 set "LOG=%LOCALAPPDATA%\SibylSuite\launcher-log.txt"
 if not exist "%LOCALAPPDATA%\SibylSuite" mkdir "%LOCALAPPDATA%\SibylSuite"
+>>"%LOG%" echo === %DATE% %TIME% start from %HERE%
 
 set "PY="
 where py >nul 2>nul && (py -3 -c "import sys; raise SystemExit(sys.version_info < (3,10))" >nul 2>nul && set "PY=py -3")
@@ -16,6 +17,7 @@ if not defined PY (
   where python >nul 2>nul && (python -c "import sys; raise SystemExit(sys.version_info < (3,10))" >nul 2>nul && set "PY=python")
 )
 if not defined PY (
+  >>"%LOG%" echo no Python 3.10 or newer found
   echo Sibyl Suite needs Python 3.10 or newer.
   where winget >nul 2>nul
   if errorlevel 1 (
@@ -32,6 +34,8 @@ if not defined PY (
   exit /b 0
 )
 
+>>"%LOG%" echo python: %PY%
+
 if not exist "%VENV%\Scripts\pythonw.exe" (
   echo Setting up Sibyl Suite for the first time. This downloads about 300 MB and takes a few minutes...
   %PY% -m venv "%VENV%" >>"%LOG%" 2>&1 || goto :fail
@@ -46,6 +50,8 @@ if defined NEEDS_INSTALL (
 )
 
 cd /d "%HERE%"
+rem pythonw has no console: the app writes its output and any startup error to %LOG% and shows the error in a
+rem message box itself (sibyl/core/crash.py), so a failed start is never silent.
 start "" "%VENV%\Scripts\pythonw.exe" -m sibyl %*
 exit /b 0
 
@@ -54,5 +60,6 @@ echo.
 echo Setup did not finish. The details are in:
 echo   %LOG%
 echo Check your internet connection and run this launcher again.
+>>"%LOG%" echo setup failed
 pause
 exit /b 1

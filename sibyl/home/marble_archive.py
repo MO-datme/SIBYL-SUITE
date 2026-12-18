@@ -2,7 +2,7 @@
 
 `Statue` is the original loader for data/marble_archive.zip (14 pre-baked plates, 36 frames per turn, 160x80 mesh
 rasters of SMK Open plaster casts) with its crop, fit and downsample logic and the raycast/torus fallbacks unchanged.
-`render_plate` is the original 3x5 micro-glyph bitmap rasteriser and limestone inks, drawing into a QImage instead of
+`render_plate` is the original 3x5 micro-glyph bitmap rasteriser (inks recoloured purple-blue in 1.0.6), drawing into a QImage instead of
 a PIL image. `PlateVault` is the Qt panel: a plate stays up for 16 seconds and turns once every 8, as in the original.
 """
 from __future__ import annotations
@@ -250,23 +250,32 @@ MICRO = {
     '@': ('111','101','111','110','111'),
 }
 
-# Muted, opaque limestone shades against the genuine dark sidebar texture.
-# The bitmap still uses full-alpha strokes; only RGB brightness is reduced.
-# This prevents glare without reintroducing faint antialiasing or washout.
-INKS = ('#675E57', '#766C63', '#857A70', '#94887C', '#A39789',
-        '#B1A597', '#BDB1A2', '#C6BAAA', '#CDC1B0', '#D3C8B8')
+# Opaque light purple-blue inks in the suite's Iris family (the owner asked for this instead of the original
+# limestone, which read as faint yellow). Band 0 is the darkest, band 9 the brightest; light mode uses a deeper ramp
+# so the statue stays visible on a white card. Full-alpha strokes, so no faint antialiasing or washout.
+INKS_DARK = ('#4C4690', '#5C569C', '#6C66A9', '#7C77B5', '#8C87C1',
+             '#9C97CE', '#ACA7DA', '#BCB8E6', '#CCC8F3', '#DCD8FF')
+INKS_LIGHT = ('#3A3186', '#453C92', '#50479D', '#5B51A9', '#665CB4',
+             '#7067C0', '#7B72CB', '#867CD7', '#9187E2', '#9C92EE')
+INKS = INKS_DARK
 
 
-def render_plate(statue, plate, frame, cell_w, cell_h) -> QImage:
+def inks() -> tuple:
+    from sibyl.core import theme
+    return INKS_LIGHT if theme.tokens().mode == "light" else INKS_DARK
+
+
+def render_plate(statue, plate, frame, cell_w, cell_h, ramp: tuple | None = None) -> QImage:
     """One plate frame as a transparent QImage sized exactly to its grid (the original micro-glyph rasteriser)."""
     cols, rows = statue.dims(plate)
     width, height = max(1, cols * cell_w), max(1, rows * cell_h)
     im = QImage(width, height, QImage.Format_ARGB32)
     im.fill(0)
+    ramp = ramp or inks()
     for row, col, source, band in statue.runs(plate, frame):
         if row >= rows:
             continue
-        colour = QColor(INKS[band]).rgba()
+        colour = QColor(ramp[band]).rgba()
         for offset, glyph in enumerate(source):
             xx = (col + offset) * cell_w
             yy = row * cell_h
@@ -417,10 +426,11 @@ class PlateVault(QWidget):
         p = QPainter(self)
         plate, k = self.plate, self.k
         w, h = self._cell(plate)
-        key = (plate, k, w, h, self.statue.step.get(plate, 1))
+        ramp = inks()
+        key = (plate, k, w, h, self.statue.step.get(plate, 1), ramp)
         im = self._cache.get(key)
         if im is None:
-            im = render_plate(self.statue, plate, k, w, h)
+            im = render_plate(self.statue, plate, k, w, h, ramp)
             if len(self._cache) >= 72:
                 self._cache.clear()
             self._cache[key] = im

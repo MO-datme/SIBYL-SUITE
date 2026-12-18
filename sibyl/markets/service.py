@@ -8,7 +8,7 @@ _router: Router | None = None
 prefs = Settings("markets", {"watchlist": DEFAULT_WATCHLIST, "custom": [], "interval": "1d", "range": "1y",
                              "style": "line", "layout": 1, "overlays": {"sma20": True, "sma50": False,
                                                                         "bollinger": False, "volume": True},
-                             "slots": [], "unofficial": False})
+                             "slots": [], "unofficial_web": True})
 
 
 def shared_router() -> Router:

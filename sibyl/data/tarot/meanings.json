@@ -1,0 +1,1375 @@
+{
+ "description": "Master list of the 78 tarot cards. Card ids are shared by every deck in decks/. 'number' is the Rider-Waite-Smith number (majors 0-21; minors 1-14 where 11=Page, 12=Knight, 13=Queen, 14=King). Decks that number cards differently list their own number in their deck.json.",
+ "cards": {
+  "the-fool": {
+   "name": "The Fool",
+   "correspondence": "Air",
+   "keywords_upright": [
+    "beginnings",
+    "spontaneity",
+    "faith",
+    "freedom",
+    "potential"
+   ],
+   "keywords_reversed": [
+    "recklessness",
+    "hesitation",
+    "naivety",
+    "poor judgement"
+   ],
+   "meaning_upright": "A fresh start taken with an open heart; trust the leap even without seeing the whole path.",
+   "meaning_reversed": "Rushing in without thought, or holding back from a new start out of fear."
+  },
+  "the-magician": {
+   "name": "The Magician",
+   "correspondence": "Mercury",
+   "keywords_upright": [
+    "willpower",
+    "skill",
+    "manifestation",
+    "resourcefulness",
+    "focus"
+   ],
+   "keywords_reversed": [
+    "manipulation",
+    "scattered energy",
+    "untapped talent",
+    "trickery"
+   ],
+   "meaning_upright": "You have the tools and ability you need; focus your will and turn ideas into action.",
+   "meaning_reversed": "Talent going unused or misused; watch for deception, including self-deception."
+  },
+  "the-high-priestess": {
+   "name": "The High Priestess",
+   "correspondence": "Moon",
+   "keywords_upright": [
+    "intuition",
+    "mystery",
+    "inner knowledge",
+    "stillness",
+    "the subconscious"
+   ],
+   "keywords_reversed": [
+    "secrets",
+    "disconnection from intuition",
+    "surface thinking",
+    "withdrawal"
+   ],
+   "meaning_upright": "Look inward and listen to quiet knowing; not everything needs to be revealed yet.",
+   "meaning_reversed": "Ignoring your inner voice, or hidden information distorting the picture."
+  },
+  "the-empress": {
+   "name": "The Empress",
+   "correspondence": "Venus",
+   "keywords_upright": [
+    "abundance",
+    "nurturing",
+    "creativity",
+    "fertility",
+    "comfort"
+   ],
+   "keywords_reversed": [
+    "dependence",
+    "creative block",
+    "neglect",
+    "smothering"
+   ],
+   "meaning_upright": "A time of growth, care and creative abundance; nurture what you want to flourish.",
+   "meaning_reversed": "Creative or emotional depletion; giving too much or receiving too little care."
+  },
+  "the-emperor": {
+   "name": "The Emperor",
+   "correspondence": "Aries",
+   "keywords_upright": [
+    "structure",
+    "authority",
+    "stability",
+    "leadership",
+    "discipline"
+   ],
+   "keywords_reversed": [
+    "rigidity",
+    "domination",
+    "lack of control",
+    "stubbornness"
+   ],
+   "meaning_upright": "Bring order and firm boundaries; lead with steady, responsible authority.",
+   "meaning_reversed": "Control turned into rigidity, or a lack of structure causing instability."
+  },
+  "the-hierophant": {
+   "name": "The Hierophant",
+   "correspondence": "Taurus",
+   "keywords_upright": [
+    "tradition",
+    "teaching",
+    "belief systems",
+    "conformity",
+    "institutions"
+   ],
+   "keywords_reversed": [
+    "rebellion",
+    "unconventional paths",
+    "dogma",
+    "challenging the status quo"
+   ],
+   "meaning_upright": "Learning within established traditions or from a trusted mentor; shared values guide the way.",
+   "meaning_reversed": "Questioning rules and conventions, or feeling constrained by them."
+  },
+  "the-lovers": {
+   "name": "The Lovers",
+   "correspondence": "Gemini",
+   "keywords_upright": [
+    "love",
+    "union",
+    "choices",
+    "alignment",
+    "harmony"
+   ],
+   "keywords_reversed": [
+    "imbalance",
+    "disharmony",
+    "misalignment",
+    "difficult choice"
+   ],
+   "meaning_upright": "A meaningful connection or a choice that reflects your true values.",
+   "meaning_reversed": "Values out of step, a strained relationship, or avoiding a necessary decision."
+  },
+  "the-chariot": {
+   "name": "The Chariot",
+   "correspondence": "Cancer",
+   "keywords_upright": [
+    "determination",
+    "victory",
+    "control",
+    "momentum",
+    "willpower"
+   ],
+   "keywords_reversed": [
+    "lack of direction",
+    "aggression",
+    "obstacles",
+    "loss of control"
+   ],
+   "meaning_upright": "Drive forward with discipline; success comes from harnessing opposing forces.",
+   "meaning_reversed": "Scattered effort or forcing outcomes; regain direction before pushing on."
+  },
+  "strength": {
+   "name": "Strength",
+   "correspondence": "Leo",
+   "keywords_upright": [
+    "courage",
+    "patience",
+    "compassion",
+    "inner strength",
+    "gentle control"
+   ],
+   "keywords_reversed": [
+    "self-doubt",
+    "weakness",
+    "impatience",
+    "raw emotion"
+   ],
+   "meaning_upright": "Quiet courage and compassion overcome what force cannot.",
+   "meaning_reversed": "Self-doubt or frayed patience; reconnect with your inner resilience."
+  },
+  "the-hermit": {
+   "name": "The Hermit",
+   "correspondence": "Virgo",
+   "keywords_upright": [
+    "introspection",
+    "solitude",
+    "guidance",
+    "wisdom",
+    "reflection"
+   ],
+   "keywords_reversed": [
+    "isolation",
+    "loneliness",
+    "withdrawal",
+    "avoidance"
+   ],
+   "meaning_upright": "Step back to reflect and seek your own inner light.",
+   "meaning_reversed": "Solitude that has become isolation, or avoiding the reflection you need."
+  },
+  "wheel-of-fortune": {
+   "name": "Wheel of Fortune",
+   "correspondence": "Jupiter",
+   "keywords_upright": [
+    "cycles",
+    "change",
+    "fate",
+    "turning point",
+    "luck"
+   ],
+   "keywords_reversed": [
+    "resistance to change",
+    "setbacks",
+    "bad luck",
+    "breaking cycles"
+   ],
+   "meaning_upright": "Circumstances are turning; embrace the cycle and the opportunities it brings.",
+   "meaning_reversed": "A downturn or resisting inevitable change; this too will pass."
+  },
+  "justice": {
+   "name": "Justice",
+   "correspondence": "Libra",
+   "keywords_upright": [
+    "fairness",
+    "truth",
+    "cause and effect",
+    "accountability",
+    "law"
+   ],
+   "keywords_reversed": [
+    "unfairness",
+    "dishonesty",
+    "avoiding accountability",
+    "bias"
+   ],
+   "meaning_upright": "Actions meet consequences; seek truth and act with integrity.",
+   "meaning_reversed": "Imbalance, dishonesty or refusing to take responsibility."
+  },
+  "the-hanged-man": {
+   "name": "The Hanged Man",
+   "correspondence": "Water",
+   "keywords_upright": [
+    "pause",
+    "surrender",
+    "new perspective",
+    "letting go",
+    "sacrifice"
+   ],
+   "keywords_reversed": [
+    "stalling",
+    "resistance",
+    "indecision",
+    "needless sacrifice"
+   ],
+   "meaning_upright": "A pause that offers a new way of seeing; release the need to control.",
+   "meaning_reversed": "Stuck in limbo or resisting a necessary pause or sacrifice."
+  },
+  "death": {
+   "name": "Death",
+   "correspondence": "Scorpio",
+   "keywords_upright": [
+    "endings",
+    "transformation",
+    "transition",
+    "release",
+    "renewal"
+   ],
+   "keywords_reversed": [
+    "resisting change",
+    "stagnation",
+    "fear of endings",
+    "lingering"
+   ],
+   "meaning_upright": "One chapter closes so another can begin; transformation rather than literal death.",
+   "meaning_reversed": "Clinging to what is over and delaying a necessary transition."
+  },
+  "temperance": {
+   "name": "Temperance",
+   "correspondence": "Sagittarius",
+   "keywords_upright": [
+    "balance",
+    "moderation",
+    "patience",
+    "purpose",
+    "blending"
+   ],
+   "keywords_reversed": [
+    "excess",
+    "imbalance",
+    "impatience",
+    "misalignment"
+   ],
+   "meaning_upright": "Find the middle way; patience and careful blending bring harmony.",
+   "meaning_reversed": "Overdoing things or pulling in conflicting directions."
+  },
+  "the-devil": {
+   "name": "The Devil",
+   "correspondence": "Capricorn",
+   "keywords_upright": [
+    "attachment",
+    "temptation",
+    "materialism",
+    "shadow self",
+    "restriction"
+   ],
+   "keywords_reversed": [
+    "release",
+    "breaking free",
+    "reclaiming power",
+    "awareness"
+   ],
+   "meaning_upright": "Examine what binds you; many chains are looser than they seem.",
+   "meaning_reversed": "Breaking free from an unhealthy pattern or attachment."
+  },
+  "the-tower": {
+   "name": "The Tower",
+   "correspondence": "Mars",
+   "keywords_upright": [
+    "sudden change",
+    "upheaval",
+    "revelation",
+    "disruption",
+    "awakening"
+   ],
+   "keywords_reversed": [
+    "averting disaster",
+    "fear of change",
+    "delayed upheaval",
+    "inner crisis"
+   ],
+   "meaning_upright": "Sudden upheaval clears away false foundations and reveals the truth.",
+   "meaning_reversed": "Avoiding an inevitable shake-up, or upheaval happening internally."
+  },
+  "the-star": {
+   "name": "The Star",
+   "correspondence": "Aquarius",
+   "keywords_upright": [
+    "hope",
+    "renewal",
+    "inspiration",
+    "serenity",
+    "faith"
+   ],
+   "keywords_reversed": [
+    "discouragement",
+    "lost faith",
+    "disconnection",
+    "despair"
+   ],
+   "meaning_upright": "Healing and quiet hope after difficulty; trust that things are improving.",
+   "meaning_reversed": "Feeling discouraged or disconnected from hope and purpose."
+  },
+  "the-moon": {
+   "name": "The Moon",
+   "correspondence": "Pisces",
+   "keywords_upright": [
+    "illusion",
+    "intuition",
+    "uncertainty",
+    "dreams",
+    "the unconscious"
+   ],
+   "keywords_reversed": [
+    "clarity emerging",
+    "released fear",
+    "confusion lifting",
+    "deception revealed"
+   ],
+   "meaning_upright": "Things are not as they seem; move carefully and trust your intuition.",
+   "meaning_reversed": "Confusion beginning to clear, or hidden fears and deceptions coming to light."
+  },
+  "the-sun": {
+   "name": "The Sun",
+   "correspondence": "Sun",
+   "keywords_upright": [
+    "joy",
+    "success",
+    "vitality",
+    "clarity",
+    "positivity"
+   ],
+   "keywords_reversed": [
+    "temporary gloom",
+    "overconfidence",
+    "delayed success",
+    "dimmed joy"
+   ],
+   "meaning_upright": "Warmth, success and clarity; a bright, energising time.",
+   "meaning_reversed": "Joy is present but muted or delayed; avoid overconfidence."
+  },
+  "judgement": {
+   "name": "Judgement",
+   "correspondence": "Fire",
+   "keywords_upright": [
+    "reckoning",
+    "awakening",
+    "renewal",
+    "calling",
+    "absolution"
+   ],
+   "keywords_reversed": [
+    "self-doubt",
+    "harsh self-judgement",
+    "ignoring the call",
+    "stagnation"
+   ],
+   "meaning_upright": "A moment of reckoning and renewal; answer the call to rise to something new.",
+   "meaning_reversed": "Excessive self-criticism or refusing to learn from the past."
+  },
+  "the-world": {
+   "name": "The World",
+   "correspondence": "Saturn",
+   "keywords_upright": [
+    "completion",
+    "fulfilment",
+    "integration",
+    "achievement",
+    "wholeness"
+   ],
+   "keywords_reversed": [
+    "incompletion",
+    "delays",
+    "loose ends",
+    "seeking closure"
+   ],
+   "meaning_upright": "A cycle completes successfully; celebrate and integrate what you've learned.",
+   "meaning_reversed": "Nearly there, but loose ends remain before true completion."
+  },
+  "ace-of-wands": {
+   "name": "Ace of Wands",
+   "correspondence": "Fire",
+   "keywords_upright": [
+    "inspiration",
+    "new venture",
+    "spark",
+    "potential"
+   ],
+   "keywords_reversed": [
+    "delays",
+    "lack of direction",
+    "false start"
+   ],
+   "meaning_upright": "A creative spark or bold new opportunity bursting into life.",
+   "meaning_reversed": "Energy is there but stalled, misdirected or slow to catch."
+  },
+  "two-of-wands": {
+   "name": "Two of Wands",
+   "correspondence": "Fire",
+   "keywords_upright": [
+    "planning",
+    "decisions",
+    "future vision",
+    "discovery"
+   ],
+   "keywords_reversed": [
+    "fear of the unknown",
+    "poor planning",
+    "playing safe"
+   ],
+   "meaning_upright": "Weighing options and planning your next bold move.",
+   "meaning_reversed": "Hesitating to leave familiar ground or plans lacking focus."
+  },
+  "three-of-wands": {
+   "name": "Three of Wands",
+   "correspondence": "Fire",
+   "keywords_upright": [
+    "expansion",
+    "foresight",
+    "progress",
+    "opportunity"
+   ],
+   "keywords_reversed": [
+    "setbacks",
+    "limited vision",
+    "delays"
+   ],
+   "meaning_upright": "Early efforts pay off; look ahead to wider horizons.",
+   "meaning_reversed": "Progress slowed by obstacles or short-sighted plans."
+  },
+  "four-of-wands": {
+   "name": "Four of Wands",
+   "correspondence": "Fire",
+   "keywords_upright": [
+    "celebration",
+    "home",
+    "harmony",
+    "milestones"
+   ],
+   "keywords_reversed": [
+    "instability",
+    "tension at home",
+    "cancelled plans"
+   ],
+   "meaning_upright": "A joyful milestone and a stable foundation to celebrate.",
+   "meaning_reversed": "Unsettled foundations or a celebration overshadowed."
+  },
+  "five-of-wands": {
+   "name": "Five of Wands",
+   "correspondence": "Fire",
+   "keywords_upright": [
+    "competition",
+    "conflict",
+    "rivalry",
+    "tension"
+   ],
+   "keywords_reversed": [
+    "avoiding conflict",
+    "resolution",
+    "inner conflict"
+   ],
+   "meaning_upright": "Clashing ideas or friendly rivalry that tests your resolve.",
+   "meaning_reversed": "Conflict easing, or being avoided rather than resolved."
+  },
+  "six-of-wands": {
+   "name": "Six of Wands",
+   "correspondence": "Fire",
+   "keywords_upright": [
+    "victory",
+    "recognition",
+    "success",
+    "confidence"
+   ],
+   "keywords_reversed": [
+    "ego",
+    "fall from grace",
+    "lack of recognition"
+   ],
+   "meaning_upright": "Public success and well-earned recognition.",
+   "meaning_reversed": "Recognition withheld, or pride getting ahead of results."
+  },
+  "seven-of-wands": {
+   "name": "Seven of Wands",
+   "correspondence": "Fire",
+   "keywords_upright": [
+    "defence",
+    "perseverance",
+    "standing ground",
+    "challenge"
+   ],
+   "keywords_reversed": [
+    "overwhelm",
+    "giving up",
+    "exhaustion"
+   ],
+   "meaning_upright": "Hold your position with conviction against challenges.",
+   "meaning_reversed": "Feeling overwhelmed and tempted to give ground."
+  },
+  "eight-of-wands": {
+   "name": "Eight of Wands",
+   "correspondence": "Fire",
+   "keywords_upright": [
+    "speed",
+    "momentum",
+    "movement",
+    "news"
+   ],
+   "keywords_reversed": [
+    "delays",
+    "frustration",
+    "scattered energy"
+   ],
+   "meaning_upright": "Things move quickly; news or progress arrives fast.",
+   "meaning_reversed": "Momentum stalls or energy scatters in too many directions."
+  },
+  "nine-of-wands": {
+   "name": "Nine of Wands",
+   "correspondence": "Fire",
+   "keywords_upright": [
+    "resilience",
+    "persistence",
+    "guardedness",
+    "last stand"
+   ],
+   "keywords_reversed": [
+    "paranoia",
+    "fatigue",
+    "defensiveness"
+   ],
+   "meaning_upright": "Battle-weary but nearly there; keep going.",
+   "meaning_reversed": "Worn down and overly defensive; rest before pushing on."
+  },
+  "ten-of-wands": {
+   "name": "Ten of Wands",
+   "correspondence": "Fire",
+   "keywords_upright": [
+    "burden",
+    "responsibility",
+    "overload",
+    "hard work"
+   ],
+   "keywords_reversed": [
+    "delegating",
+    "release",
+    "collapse under strain"
+   ],
+   "meaning_upright": "Carrying too much; success has become a heavy load.",
+   "meaning_reversed": "Learning to put some burdens down, or buckling under them."
+  },
+  "page-of-wands": {
+   "name": "Page of Wands",
+   "correspondence": "Fire",
+   "keywords_upright": [
+    "enthusiasm",
+    "exploration",
+    "free spirit",
+    "new ideas"
+   ],
+   "keywords_reversed": [
+    "impatience",
+    "lack of direction",
+    "setbacks"
+   ],
+   "meaning_upright": "Eager news or a fresh idea worth exploring.",
+   "meaning_reversed": "Restless energy without follow-through."
+  },
+  "knight-of-wands": {
+   "name": "Knight of Wands",
+   "correspondence": "Fire",
+   "keywords_upright": [
+    "action",
+    "adventure",
+    "passion",
+    "impulsiveness"
+   ],
+   "keywords_reversed": [
+    "haste",
+    "frustration",
+    "recklessness"
+   ],
+   "meaning_upright": "Charging boldly after what you want.",
+   "meaning_reversed": "Acting too rashly, or energy blocked and frustrated."
+  },
+  "queen-of-wands": {
+   "name": "Queen of Wands",
+   "correspondence": "Fire",
+   "keywords_upright": [
+    "confidence",
+    "warmth",
+    "determination",
+    "vibrancy"
+   ],
+   "keywords_reversed": [
+    "insecurity",
+    "jealousy",
+    "demanding"
+   ],
+   "meaning_upright": "Warm, confident and magnetic energy that gets things done.",
+   "meaning_reversed": "Confidence slipping into insecurity or jealousy."
+  },
+  "king-of-wands": {
+   "name": "King of Wands",
+   "correspondence": "Fire",
+   "keywords_upright": [
+    "leadership",
+    "vision",
+    "entrepreneurship",
+    "boldness"
+   ],
+   "keywords_reversed": [
+    "impulsiveness",
+    "overbearing",
+    "high expectations"
+   ],
+   "meaning_upright": "A visionary leader who inspires others to act.",
+   "meaning_reversed": "Leadership that turns domineering or impulsive."
+  },
+  "ace-of-cups": {
+   "name": "Ace of Cups",
+   "correspondence": "Water",
+   "keywords_upright": [
+    "new feelings",
+    "love",
+    "compassion",
+    "emotional opening"
+   ],
+   "keywords_reversed": [
+    "blocked emotion",
+    "emptiness",
+    "repression"
+   ],
+   "meaning_upright": "An overflowing new emotional beginning: love, connection or creativity.",
+   "meaning_reversed": "Feelings held back or a sense of emotional emptiness."
+  },
+  "two-of-cups": {
+   "name": "Two of Cups",
+   "correspondence": "Water",
+   "keywords_upright": [
+    "partnership",
+    "connection",
+    "mutual attraction",
+    "unity"
+   ],
+   "keywords_reversed": [
+    "imbalance",
+    "tension",
+    "broken communication"
+   ],
+   "meaning_upright": "A balanced, mutual bond between two people.",
+   "meaning_reversed": "A partnership out of balance or under strain."
+  },
+  "three-of-cups": {
+   "name": "Three of Cups",
+   "correspondence": "Water",
+   "keywords_upright": [
+    "friendship",
+    "celebration",
+    "community",
+    "joy"
+   ],
+   "keywords_reversed": [
+    "overindulgence",
+    "gossip",
+    "isolation"
+   ],
+   "meaning_upright": "Celebrating with friends and shared happiness.",
+   "meaning_reversed": "Too much indulgence, or feeling left out of the circle."
+  },
+  "four-of-cups": {
+   "name": "Four of Cups",
+   "correspondence": "Water",
+   "keywords_upright": [
+    "apathy",
+    "contemplation",
+    "reevaluation",
+    "discontent"
+   ],
+   "keywords_reversed": [
+    "new awareness",
+    "acceptance",
+    "seizing opportunity"
+   ],
+   "meaning_upright": "Absorbed in dissatisfaction and missing what is offered.",
+   "meaning_reversed": "Waking up to opportunities you had overlooked."
+  },
+  "five-of-cups": {
+   "name": "Five of Cups",
+   "correspondence": "Water",
+   "keywords_upright": [
+    "loss",
+    "grief",
+    "regret",
+    "disappointment"
+   ],
+   "keywords_reversed": [
+    "acceptance",
+    "moving on",
+    "forgiveness"
+   ],
+   "meaning_upright": "Focusing on what was lost while something remains.",
+   "meaning_reversed": "Beginning to accept loss and turn toward what is left."
+  },
+  "six-of-cups": {
+   "name": "Six of Cups",
+   "correspondence": "Water",
+   "keywords_upright": [
+    "nostalgia",
+    "childhood",
+    "innocence",
+    "memories"
+   ],
+   "keywords_reversed": [
+    "living in the past",
+    "moving forward",
+    "unrealistic memories"
+   ],
+   "meaning_upright": "Sweet memories and simple kindness from the past.",
+   "meaning_reversed": "Being stuck in nostalgia; it's time to look forward."
+  },
+  "seven-of-cups": {
+   "name": "Seven of Cups",
+   "correspondence": "Water",
+   "keywords_upright": [
+    "choices",
+    "fantasy",
+    "illusion",
+    "wishful thinking"
+   ],
+   "keywords_reversed": [
+    "clarity",
+    "decisiveness",
+    "sober choice"
+   ],
+   "meaning_upright": "Many tempting options, not all of them real.",
+   "meaning_reversed": "Seeing through illusions and choosing clearly."
+  },
+  "eight-of-cups": {
+   "name": "Eight of Cups",
+   "correspondence": "Water",
+   "keywords_upright": [
+    "walking away",
+    "disillusionment",
+    "seeking more",
+    "withdrawal"
+   ],
+   "keywords_reversed": [
+    "fear of leaving",
+    "stagnation",
+    "aimless drifting"
+   ],
+   "meaning_upright": "Leaving behind what no longer fulfils you.",
+   "meaning_reversed": "Afraid to move on, or drifting without purpose."
+  },
+  "nine-of-cups": {
+   "name": "Nine of Cups",
+   "correspondence": "Water",
+   "keywords_upright": [
+    "contentment",
+    "satisfaction",
+    "wishes fulfilled",
+    "gratitude"
+   ],
+   "keywords_reversed": [
+    "smugness",
+    "materialism",
+    "unfulfilled wishes"
+   ],
+   "meaning_upright": "A wish come true and deep satisfaction.",
+   "meaning_reversed": "Satisfaction that feels hollow or indulgent."
+  },
+  "ten-of-cups": {
+   "name": "Ten of Cups",
+   "correspondence": "Water",
+   "keywords_upright": [
+    "harmony",
+    "family",
+    "happiness",
+    "fulfilment"
+   ],
+   "keywords_reversed": [
+    "disconnection",
+    "family tension",
+    "broken ideals"
+   ],
+   "meaning_upright": "Lasting emotional fulfilment and family harmony.",
+   "meaning_reversed": "Strain in the home or an ideal that hasn't materialised."
+  },
+  "page-of-cups": {
+   "name": "Page of Cups",
+   "correspondence": "Water",
+   "keywords_upright": [
+    "creativity",
+    "intuitive message",
+    "curiosity",
+    "sensitivity"
+   ],
+   "keywords_reversed": [
+    "emotional immaturity",
+    "creative block",
+    "insecurity"
+   ],
+   "meaning_upright": "A gentle emotional message or creative opportunity.",
+   "meaning_reversed": "Moodiness or a blocked creative impulse."
+  },
+  "knight-of-cups": {
+   "name": "Knight of Cups",
+   "correspondence": "Water",
+   "keywords_upright": [
+    "romance",
+    "charm",
+    "imagination",
+    "following the heart"
+   ],
+   "keywords_reversed": [
+    "moodiness",
+    "unrealistic ideals",
+    "jealousy"
+   ],
+   "meaning_upright": "A romantic offer or a heartfelt pursuit.",
+   "meaning_reversed": "Idealism or moodiness clouding judgement."
+  },
+  "queen-of-cups": {
+   "name": "Queen of Cups",
+   "correspondence": "Water",
+   "keywords_upright": [
+    "compassion",
+    "emotional security",
+    "intuition",
+    "calm"
+   ],
+   "keywords_reversed": [
+    "insecurity",
+    "codependence",
+    "emotional overwhelm"
+   ],
+   "meaning_upright": "Caring, intuitive and emotionally steady support.",
+   "meaning_reversed": "Emotions overwhelming boundaries or self-care."
+  },
+  "king-of-cups": {
+   "name": "King of Cups",
+   "correspondence": "Water",
+   "keywords_upright": [
+    "emotional balance",
+    "diplomacy",
+    "generosity",
+    "control"
+   ],
+   "keywords_reversed": [
+    "manipulation",
+    "volatility",
+    "coldness"
+   ],
+   "meaning_upright": "Calm mastery of emotions and wise counsel.",
+   "meaning_reversed": "Emotions repressed or used to manipulate."
+  },
+  "ace-of-swords": {
+   "name": "Ace of Swords",
+   "correspondence": "Air",
+   "keywords_upright": [
+    "clarity",
+    "breakthrough",
+    "truth",
+    "new idea"
+   ],
+   "keywords_reversed": [
+    "confusion",
+    "miscommunication",
+    "clouded judgement"
+   ],
+   "meaning_upright": "A breakthrough of clear thinking or truth.",
+   "meaning_reversed": "Muddled thinking or a message misunderstood."
+  },
+  "two-of-swords": {
+   "name": "Two of Swords",
+   "correspondence": "Air",
+   "keywords_upright": [
+    "stalemate",
+    "difficult decision",
+    "avoidance",
+    "balance"
+   ],
+   "keywords_reversed": [
+    "indecision",
+    "information overload",
+    "lesser of two evils"
+   ],
+   "meaning_upright": "A standoff where a choice is being avoided.",
+   "meaning_reversed": "Confusion making a hard decision even harder."
+  },
+  "three-of-swords": {
+   "name": "Three of Swords",
+   "correspondence": "Air",
+   "keywords_upright": [
+    "heartbreak",
+    "sorrow",
+    "grief",
+    "painful truth"
+   ],
+   "keywords_reversed": [
+    "recovery",
+    "forgiveness",
+    "releasing pain"
+   ],
+   "meaning_upright": "Emotional pain or a hard truth that hurts.",
+   "meaning_reversed": "Beginning to heal and release the hurt."
+  },
+  "four-of-swords": {
+   "name": "Four of Swords",
+   "correspondence": "Air",
+   "keywords_upright": [
+    "rest",
+    "recovery",
+    "contemplation",
+    "respite"
+   ],
+   "keywords_reversed": [
+    "restlessness",
+    "burnout",
+    "stagnation"
+   ],
+   "meaning_upright": "A needed pause to rest and recover.",
+   "meaning_reversed": "Pushing on without rest, or stuck in inactivity."
+  },
+  "five-of-swords": {
+   "name": "Five of Swords",
+   "correspondence": "Air",
+   "keywords_upright": [
+    "conflict",
+    "defeat",
+    "winning at all costs",
+    "tension"
+   ],
+   "keywords_reversed": [
+    "reconciliation",
+    "making amends",
+    "moving on"
+   ],
+   "meaning_upright": "A hollow victory or conflict that costs everyone.",
+   "meaning_reversed": "Letting go of the fight and making peace."
+  },
+  "six-of-swords": {
+   "name": "Six of Swords",
+   "correspondence": "Air",
+   "keywords_upright": [
+    "transition",
+    "moving on",
+    "leaving behind",
+    "calmer waters"
+   ],
+   "keywords_reversed": [
+    "unfinished business",
+    "resistance",
+    "stuck"
+   ],
+   "meaning_upright": "Moving away from trouble toward calmer times.",
+   "meaning_reversed": "Struggling to leave a difficult situation behind."
+  },
+  "seven-of-swords": {
+   "name": "Seven of Swords",
+   "correspondence": "Air",
+   "keywords_upright": [
+    "strategy",
+    "deception",
+    "stealth",
+    "getting away with"
+   ],
+   "keywords_reversed": [
+    "confession",
+    "conscience",
+    "coming clean"
+   ],
+   "meaning_upright": "Acting cleverly or secretly; watch for deception.",
+   "meaning_reversed": "Deception exposed or a change of heart."
+  },
+  "eight-of-swords": {
+   "name": "Eight of Swords",
+   "correspondence": "Air",
+   "keywords_upright": [
+    "restriction",
+    "feeling trapped",
+    "self-limitation",
+    "helplessness"
+   ],
+   "keywords_reversed": [
+    "release",
+    "new perspective",
+    "freedom"
+   ],
+   "meaning_upright": "Feeling trapped by circumstances or your own thinking.",
+   "meaning_reversed": "Seeing the way out and freeing yourself."
+  },
+  "nine-of-swords": {
+   "name": "Nine of Swords",
+   "correspondence": "Air",
+   "keywords_upright": [
+    "anxiety",
+    "worry",
+    "nightmares",
+    "despair"
+   ],
+   "keywords_reversed": [
+    "hope",
+    "reaching out",
+    "easing fear"
+   ],
+   "meaning_upright": "Worry and sleepless anxiety weighing heavily.",
+   "meaning_reversed": "Fears easing as you seek support or perspective."
+  },
+  "ten-of-swords": {
+   "name": "Ten of Swords",
+   "correspondence": "Air",
+   "keywords_upright": [
+    "painful ending",
+    "rock bottom",
+    "betrayal",
+    "crisis"
+   ],
+   "keywords_reversed": [
+    "recovery",
+    "regeneration",
+    "survival"
+   ],
+   "meaning_upright": "A painful ending that marks the low point.",
+   "meaning_reversed": "Rising from the worst; recovery begins."
+  },
+  "page-of-swords": {
+   "name": "Page of Swords",
+   "correspondence": "Air",
+   "keywords_upright": [
+    "curiosity",
+    "new ideas",
+    "vigilance",
+    "communication"
+   ],
+   "keywords_reversed": [
+    "gossip",
+    "hasty words",
+    "scattered thoughts"
+   ],
+   "meaning_upright": "Sharp curiosity and eagerness to learn the truth.",
+   "meaning_reversed": "Talking before thinking or spreading rumours."
+  },
+  "knight-of-swords": {
+   "name": "Knight of Swords",
+   "correspondence": "Air",
+   "keywords_upright": [
+    "ambition",
+    "fast action",
+    "drive",
+    "assertiveness"
+   ],
+   "keywords_reversed": [
+    "recklessness",
+    "aggression",
+    "impulsivity"
+   ],
+   "meaning_upright": "Charging ahead with sharp focus and determination.",
+   "meaning_reversed": "Rushing in, cutting others down along the way."
+  },
+  "queen-of-swords": {
+   "name": "Queen of Swords",
+   "correspondence": "Air",
+   "keywords_upright": [
+    "clear boundaries",
+    "independence",
+    "perception",
+    "honesty"
+   ],
+   "keywords_reversed": [
+    "coldness",
+    "bitterness",
+    "harsh judgement"
+   ],
+   "meaning_upright": "Clear-sighted honesty and independent judgement.",
+   "meaning_reversed": "Clarity turned cold, cutting or bitter."
+  },
+  "king-of-swords": {
+   "name": "King of Swords",
+   "correspondence": "Air",
+   "keywords_upright": [
+    "intellect",
+    "authority",
+    "truth",
+    "clear thinking"
+   ],
+   "keywords_reversed": [
+    "manipulation",
+    "abuse of power",
+    "cruelty"
+   ],
+   "meaning_upright": "Rational, fair authority guided by truth.",
+   "meaning_reversed": "Intellect used to dominate or manipulate."
+  },
+  "ace-of-pentacles": {
+   "name": "Ace of Pentacles",
+   "correspondence": "Earth",
+   "keywords_upright": [
+    "opportunity",
+    "prosperity",
+    "new venture",
+    "manifestation"
+   ],
+   "keywords_reversed": [
+    "missed chance",
+    "poor planning",
+    "scarcity mindset"
+   ],
+   "meaning_upright": "A tangible new opportunity for growth or prosperity.",
+   "meaning_reversed": "A promising chance slips by or rests on shaky plans."
+  },
+  "two-of-pentacles": {
+   "name": "Two of Pentacles",
+   "correspondence": "Earth",
+   "keywords_upright": [
+    "balance",
+    "adaptability",
+    "juggling priorities",
+    "flexibility"
+   ],
+   "keywords_reversed": [
+    "overwhelm",
+    "disorganisation",
+    "overcommitment"
+   ],
+   "meaning_upright": "Juggling demands with skill and adaptability.",
+   "meaning_reversed": "Too many demands and things starting to drop."
+  },
+  "three-of-pentacles": {
+   "name": "Three of Pentacles",
+   "correspondence": "Earth",
+   "keywords_upright": [
+    "teamwork",
+    "craftsmanship",
+    "collaboration",
+    "learning"
+   ],
+   "keywords_reversed": [
+    "disharmony",
+    "poor workmanship",
+    "working alone"
+   ],
+   "meaning_upright": "Skilled collaboration where each contribution counts.",
+   "meaning_reversed": "A team out of sync or work done carelessly."
+  },
+  "four-of-pentacles": {
+   "name": "Four of Pentacles",
+   "correspondence": "Earth",
+   "keywords_upright": [
+    "security",
+    "saving",
+    "control",
+    "conservatism"
+   ],
+   "keywords_reversed": [
+    "greed",
+    "letting go",
+    "overspending"
+   ],
+   "meaning_upright": "Holding onto what you have for security.",
+   "meaning_reversed": "Clutching too tightly, or loosening a tight grip."
+  },
+  "five-of-pentacles": {
+   "name": "Five of Pentacles",
+   "correspondence": "Earth",
+   "keywords_upright": [
+    "hardship",
+    "loss",
+    "isolation",
+    "insecurity"
+   ],
+   "keywords_reversed": [
+    "recovery",
+    "help arriving",
+    "improvement"
+   ],
+   "meaning_upright": "Hard times and feeling left out in the cold.",
+   "meaning_reversed": "Help is near and the worst is passing."
+  },
+  "six-of-pentacles": {
+   "name": "Six of Pentacles",
+   "correspondence": "Earth",
+   "keywords_upright": [
+    "generosity",
+    "giving and receiving",
+    "charity",
+    "sharing"
+   ],
+   "keywords_reversed": [
+    "strings attached",
+    "debt",
+    "inequality"
+   ],
+   "meaning_upright": "Giving and receiving help with fairness.",
+   "meaning_reversed": "Generosity with conditions or an imbalance of give and take."
+  },
+  "seven-of-pentacles": {
+   "name": "Seven of Pentacles",
+   "correspondence": "Earth",
+   "keywords_upright": [
+    "patience",
+    "long-term view",
+    "investment",
+    "assessment"
+   ],
+   "keywords_reversed": [
+    "impatience",
+    "poor return",
+    "wasted effort"
+   ],
+   "meaning_upright": "Pausing to assess slow, steady growth.",
+   "meaning_reversed": "Frustration with slow results or effort misdirected."
+  },
+  "eight-of-pentacles": {
+   "name": "Eight of Pentacles",
+   "correspondence": "Earth",
+   "keywords_upright": [
+    "diligence",
+    "skill",
+    "mastery",
+    "dedication"
+   ],
+   "keywords_reversed": [
+    "perfectionism",
+    "lack of focus",
+    "shortcuts"
+   ],
+   "meaning_upright": "Dedicated practice and attention to detail.",
+   "meaning_reversed": "Shortcuts, boredom or perfectionism getting in the way."
+  },
+  "nine-of-pentacles": {
+   "name": "Nine of Pentacles",
+   "correspondence": "Earth",
+   "keywords_upright": [
+    "self-sufficiency",
+    "luxury",
+    "independence",
+    "reward"
+   ],
+   "keywords_reversed": [
+    "over-investment in work",
+    "financial setback",
+    "dependence"
+   ],
+   "meaning_upright": "Enjoying the comfortable rewards of your efforts.",
+   "meaning_reversed": "Security that feels fragile or bought at a cost."
+  },
+  "ten-of-pentacles": {
+   "name": "Ten of Pentacles",
+   "correspondence": "Earth",
+   "keywords_upright": [
+    "legacy",
+    "family wealth",
+    "stability",
+    "inheritance"
+   ],
+   "keywords_reversed": [
+    "family dispute",
+    "financial loss",
+    "instability"
+   ],
+   "meaning_upright": "Lasting wealth, family and long-term stability.",
+   "meaning_reversed": "Conflict or uncertainty around money and family."
+  },
+  "page-of-pentacles": {
+   "name": "Page of Pentacles",
+   "correspondence": "Earth",
+   "keywords_upright": [
+    "ambition",
+    "study",
+    "new skill",
+    "manifestation"
+   ],
+   "keywords_reversed": [
+    "lack of progress",
+    "procrastination",
+    "unrealistic goals"
+   ],
+   "meaning_upright": "An eager student or a promising practical start.",
+   "meaning_reversed": "Plans that never get off the ground."
+  },
+  "knight-of-pentacles": {
+   "name": "Knight of Pentacles",
+   "correspondence": "Earth",
+   "keywords_upright": [
+    "routine",
+    "reliability",
+    "hard work",
+    "steady progress"
+   ],
+   "keywords_reversed": [
+    "stagnation",
+    "boredom",
+    "laziness"
+   ],
+   "meaning_upright": "Methodical, dependable progress toward a goal.",
+   "meaning_reversed": "Routine turned to rut, or progress grinding to a halt."
+  },
+  "queen-of-pentacles": {
+   "name": "Queen of Pentacles",
+   "correspondence": "Earth",
+   "keywords_upright": [
+    "nurturing",
+    "practicality",
+    "security",
+    "resourcefulness"
+   ],
+   "keywords_reversed": [
+    "self-neglect",
+    "work-life imbalance",
+    "smothering"
+   ],
+   "meaning_upright": "Grounded, practical care for home and resources.",
+   "meaning_reversed": "Neglecting yourself while caring for everything else."
+  },
+  "king-of-pentacles": {
+   "name": "King of Pentacles",
+   "correspondence": "Earth",
+   "keywords_upright": [
+    "abundance",
+    "security",
+    "leadership",
+    "discipline"
+   ],
+   "keywords_reversed": [
+    "greed",
+    "stubbornness",
+    "materialism"
+   ],
+   "meaning_upright": "Secure, generous success built through discipline.",
+   "meaning_reversed": "Clinging to wealth or status at others' expense."
+  }
+ }
+}
