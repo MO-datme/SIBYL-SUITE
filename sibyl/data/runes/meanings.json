@@ -1,0 +1,415 @@
+{
+ "description": "The 24 runes of the Elder Futhark, in traditional order (positions 23/24, Othala and Dagaz, are swapped in some sources). 'reversible' is false for runes that look identical when upside down; those have no reversed (merkstave) meaning. Images: 'stone' = stone on linen background (600x720 PNG); 'cutout' = stone only with transparent background (RGBA PNG). Use the *_reversed image to show a reversed rune; do not rotate the upright image, or the lighting will be upside down.",
+ "runes": {
+  "fehu": {
+   "name": "Fehu",
+   "literal_meaning": "cattle, wealth",
+   "reversible": true,
+   "keywords_upright": [
+    "wealth",
+    "abundance",
+    "earned success",
+    "energy"
+   ],
+   "keywords_reversed": [
+    "loss",
+    "greed",
+    "setback",
+    "burnout"
+   ],
+   "meaning_upright": "Prosperity and resources earned through effort; share and keep them moving.",
+   "meaning_reversed": "Something of value slipping away, or wealth that brings no satisfaction."
+  },
+  "uruz": {
+   "name": "Uruz",
+   "literal_meaning": "aurochs (wild ox)",
+   "reversible": true,
+   "keywords_upright": [
+    "strength",
+    "vitality",
+    "endurance",
+    "raw power"
+   ],
+   "keywords_reversed": [
+    "weakness",
+    "illness",
+    "misdirected force",
+    "missed chance"
+   ],
+   "meaning_upright": "Untamed strength and health; a surge of energy to take on challenges.",
+   "meaning_reversed": "Low energy or strength used carelessly; take care of your wellbeing."
+  },
+  "thurisaz": {
+   "name": "Thurisaz",
+   "literal_meaning": "giant, thorn",
+   "reversible": true,
+   "keywords_upright": [
+    "protection",
+    "defence",
+    "catalyst",
+    "reactive force"
+   ],
+   "keywords_reversed": [
+    "danger",
+    "impulsiveness",
+    "malice",
+    "vulnerability"
+   ],
+   "meaning_upright": "A sharp force that protects or breaks through; pause before you act.",
+   "meaning_reversed": "Acting rashly or facing hostility; avoid hasty decisions."
+  },
+  "ansuz": {
+   "name": "Ansuz",
+   "literal_meaning": "a god (Odin), mouth",
+   "reversible": true,
+   "keywords_upright": [
+    "communication",
+    "wisdom",
+    "inspiration",
+    "signs"
+   ],
+   "keywords_reversed": [
+    "miscommunication",
+    "deception",
+    "bad advice",
+    "manipulation"
+   ],
+   "meaning_upright": "Messages, insight and inspired words; listen closely to what you are told.",
+   "meaning_reversed": "Misunderstandings or misleading advice; check your sources."
+  },
+  "raidho": {
+   "name": "Raidho",
+   "literal_meaning": "ride, journey",
+   "reversible": true,
+   "keywords_upright": [
+    "journey",
+    "movement",
+    "rhythm",
+    "right action"
+   ],
+   "keywords_reversed": [
+    "disruption",
+    "delays",
+    "wrong direction",
+    "rigidity"
+   ],
+   "meaning_upright": "A journey, literal or inner, moving in the right rhythm and direction.",
+   "meaning_reversed": "Plans disrupted or travel going wrong; reassess the route."
+  },
+  "kenaz": {
+   "name": "Kenaz",
+   "literal_meaning": "torch",
+   "reversible": true,
+   "keywords_upright": [
+    "knowledge",
+    "creativity",
+    "illumination",
+    "craft"
+   ],
+   "keywords_reversed": [
+    "blocked creativity",
+    "confusion",
+    "false hope",
+    "ending"
+   ],
+   "meaning_upright": "A torch in the dark: insight, creativity and the fire to make something.",
+   "meaning_reversed": "The light dims; creative block or clouded understanding."
+  },
+  "gebo": {
+   "name": "Gebo",
+   "literal_meaning": "gift",
+   "reversible": false,
+   "keywords_upright": [
+    "gift",
+    "partnership",
+    "exchange",
+    "generosity"
+   ],
+   "keywords_reversed": null,
+   "meaning_upright": "A gift or balanced exchange; partnerships built on mutual giving.",
+   "meaning_reversed": null
+  },
+  "wunjo": {
+   "name": "Wunjo",
+   "literal_meaning": "joy",
+   "reversible": true,
+   "keywords_upright": [
+    "joy",
+    "harmony",
+    "fellowship",
+    "contentment"
+   ],
+   "keywords_reversed": [
+    "sorrow",
+    "alienation",
+    "strife",
+    "disappointment"
+   ],
+   "meaning_upright": "Happiness, belonging and a sense that things are right.",
+   "meaning_reversed": "Joy is out of reach for now; discord or feeling left out."
+  },
+  "hagalaz": {
+   "name": "Hagalaz",
+   "literal_meaning": "hail",
+   "reversible": false,
+   "keywords_upright": [
+    "disruption",
+    "uncontrollable forces",
+    "crisis",
+    "transformation"
+   ],
+   "keywords_reversed": null,
+   "meaning_upright": "A sudden storm beyond your control that clears the way for change.",
+   "meaning_reversed": null
+  },
+  "naudiz": {
+   "name": "Naudiz",
+   "literal_meaning": "need",
+   "reversible": false,
+   "keywords_upright": [
+    "need",
+    "constraint",
+    "resistance",
+    "endurance"
+   ],
+   "keywords_reversed": null,
+   "meaning_upright": "Hardship or necessity that builds resilience; work with your limits.",
+   "meaning_reversed": null
+  },
+  "isa": {
+   "name": "Isa",
+   "literal_meaning": "ice",
+   "reversible": false,
+   "keywords_upright": [
+    "stillness",
+    "pause",
+    "standstill",
+    "clarity"
+   ],
+   "keywords_reversed": null,
+   "meaning_upright": "A freeze; wait, consolidate and don't force movement now.",
+   "meaning_reversed": null
+  },
+  "jera": {
+   "name": "Jera",
+   "literal_meaning": "year, harvest",
+   "reversible": false,
+   "keywords_upright": [
+    "harvest",
+    "cycles",
+    "reward",
+    "patience"
+   ],
+   "keywords_reversed": null,
+   "meaning_upright": "Rewards arriving in their own time; what you sowed is ripening.",
+   "meaning_reversed": null
+  },
+  "eihwaz": {
+   "name": "Eihwaz",
+   "literal_meaning": "yew tree",
+   "reversible": false,
+   "keywords_upright": [
+    "endurance",
+    "transformation",
+    "resilience",
+    "connection"
+   ],
+   "keywords_reversed": null,
+   "meaning_upright": "Steady endurance through change; the yew that lives through winter.",
+   "meaning_reversed": null
+  },
+  "perthro": {
+   "name": "Perthro",
+   "literal_meaning": "lot cup (dice cup)",
+   "reversible": true,
+   "keywords_upright": [
+    "mystery",
+    "fate",
+    "chance",
+    "hidden things"
+   ],
+   "keywords_reversed": [
+    "stagnation",
+    "secrets",
+    "bad luck",
+    "loneliness"
+   ],
+   "meaning_upright": "The unknown and the workings of fate; something hidden may be revealed.",
+   "meaning_reversed": "Unwelcome surprises or feeling stuck in uncertainty."
+  },
+  "algiz": {
+   "name": "Algiz",
+   "literal_meaning": "elk, protection",
+   "reversible": true,
+   "keywords_upright": [
+    "protection",
+    "shielding",
+    "higher self",
+    "instinct"
+   ],
+   "keywords_reversed": [
+    "vulnerability",
+    "hidden danger",
+    "loss of protection"
+   ],
+   "meaning_upright": "Protection and guardianship; trust your instincts.",
+   "meaning_reversed": "Being exposed or ignoring a warning; take care."
+  },
+  "sowilo": {
+   "name": "Sowilo",
+   "literal_meaning": "sun",
+   "reversible": false,
+   "keywords_upright": [
+    "success",
+    "vitality",
+    "wholeness",
+    "guidance"
+   ],
+   "keywords_reversed": null,
+   "meaning_upright": "The sun's power: success, health and clear direction.",
+   "meaning_reversed": null
+  },
+  "tiwaz": {
+   "name": "Tiwaz",
+   "literal_meaning": "the god Tyr",
+   "reversible": true,
+   "keywords_upright": [
+    "justice",
+    "honour",
+    "courage",
+    "victory"
+   ],
+   "keywords_reversed": [
+    "injustice",
+    "imbalance",
+    "defeat",
+    "lack of drive"
+   ],
+   "meaning_upright": "Courage and integrity; stand by what is right and you will prevail.",
+   "meaning_reversed": "Low morale, an unfair outcome or a lost struggle."
+  },
+  "berkano": {
+   "name": "Berkano",
+   "literal_meaning": "birch",
+   "reversible": true,
+   "keywords_upright": [
+    "growth",
+    "new beginnings",
+    "nurturing",
+    "fertility"
+   ],
+   "keywords_reversed": [
+    "stagnation",
+    "family worries",
+    "anxiety",
+    "carelessness"
+   ],
+   "meaning_upright": "New life and growth; nurture what is beginning.",
+   "meaning_reversed": "Growth blocked or worries at home; tend to what needs care."
+  },
+  "ehwaz": {
+   "name": "Ehwaz",
+   "literal_meaning": "horse",
+   "reversible": true,
+   "keywords_upright": [
+    "trust",
+    "teamwork",
+    "movement",
+    "progress"
+   ],
+   "keywords_reversed": [
+    "restlessness",
+    "mistrust",
+    "disharmony",
+    "stagnation"
+   ],
+   "meaning_upright": "Steady progress through trust and partnership.",
+   "meaning_reversed": "Mistrust or restlessness holding a partnership back."
+  },
+  "mannaz": {
+   "name": "Mannaz",
+   "literal_meaning": "man, humankind",
+   "reversible": true,
+   "keywords_upright": [
+    "self",
+    "humanity",
+    "community",
+    "awareness"
+   ],
+   "keywords_reversed": [
+    "isolation",
+    "self-deception",
+    "manipulation",
+    "ego"
+   ],
+   "meaning_upright": "Know yourself and your place among others; cooperation helps.",
+   "meaning_reversed": "Feeling isolated, or self-image distorted by ego."
+  },
+  "laguz": {
+   "name": "Laguz",
+   "literal_meaning": "water, lake",
+   "reversible": true,
+   "keywords_upright": [
+    "intuition",
+    "flow",
+    "emotion",
+    "the unconscious"
+   ],
+   "keywords_reversed": [
+    "confusion",
+    "poor judgement",
+    "avoidance",
+    "emotional overwhelm"
+   ],
+   "meaning_upright": "Go with the flow and trust your intuition.",
+   "meaning_reversed": "Muddled emotions or decisions made in confusion."
+  },
+  "ingwaz": {
+   "name": "Ingwaz",
+   "literal_meaning": "the god Ing",
+   "reversible": false,
+   "keywords_upright": [
+    "completion",
+    "gestation",
+    "inner growth",
+    "fertility"
+   ],
+   "keywords_reversed": null,
+   "meaning_upright": "A phase completes and new potential is gestating; rest before the next step.",
+   "meaning_reversed": null
+  },
+  "othala": {
+   "name": "Othala",
+   "literal_meaning": "heritage, ancestral property",
+   "reversible": true,
+   "keywords_upright": [
+    "inheritance",
+    "home",
+    "legacy",
+    "belonging"
+   ],
+   "keywords_reversed": [
+    "disconnection",
+    "prejudice",
+    "lost heritage",
+    "poverty"
+   ],
+   "meaning_upright": "Home, heritage and what is passed down; your roots support you.",
+   "meaning_reversed": "Feeling cut off from home or family, or rigid attachment to the past."
+  },
+  "dagaz": {
+   "name": "Dagaz",
+   "literal_meaning": "day, dawn",
+   "reversible": false,
+   "keywords_upright": [
+    "breakthrough",
+    "awakening",
+    "clarity",
+    "transformation"
+   ],
+   "keywords_reversed": null,
+   "meaning_upright": "Dawn breaks: a turning point and sudden clarity.",
+   "meaning_reversed": null
+  }
+ }
+}

@@ -10,6 +10,13 @@
   right, and each meaning appears as its card lands. *Cast* tumbles three uncarved stones, then turns them over to
   show their runes. The day's saved draw still appears without animation at start-up.
 - `tools/dev/record_draw.py` records either animation as a GIF with no display, stepping the clock frame by frame.
+- Home: a deck choice on the reading, Rider-Waite-Smith or Oswald Wirth (Paris, 1889). Oswald Wirth has the 22 major
+  arcana only, so it draws from those and shows each card's French title (e.g. *Le Bateleur*).
+- Home: runes can fall reversed (merkstave), one time in four, but only the 15 runes that look different upside
+  down. A reversed stone uses its own image, so the lighting stays right. Draws saved by 1.0.3 still load.
+- Home: card and rune readings use the asset package's keywords and meanings (`sibyl/data/tarot/meanings.json`,
+  `sibyl/data/runes/meanings.json`), with the old short phrases kept as a fallback. Space for the reading is sized
+  before the animation ends, so the card no longer jumps when the text appears.
 
 ## 1.0.3 — 17 December 2026
 - Linux launcher: when double-clicked with setup still to do, it reopens itself in Konsole (or another terminal)

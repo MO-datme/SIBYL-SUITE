@@ -18,3 +18,14 @@ creators died more than 70 years ago. Restored scans of a 1909 "Pam-A" deck from
 transparent background, resized to 320 px tall). Glyph shapes: "Elder futhark" by Rallix, OpenGameArt.org
 (https://opengameart.org/content/elder-futhark), CC0. Stone photographs: generated with Grok (xAI) by the package's
 creator, then carved with those glyphs and edited; use is subject to that creator's rights under xAI's terms.
+
+`tarot/oswald-wirth/` is the Oswald Wirth tarot (Paris, 1889; major arcana only), by Oswald Wirth (1860-1943).
+Public domain. Museum scans from the Bibliothèque nationale de France via Wikimedia Commons
+(https://commons.wikimedia.org/wiki/Category:Oswald_Wirth_tarot_deck); per-card source URLs are in its
+`deck.json`. Resized to 432 px wide.
+
+`runes/*_reversed.png` are the merkstave (reversed) stones from the same package, carved flipped with the
+lighting kept. `runes/blank.png` is its uncarved stone.
+
+`tarot/meanings.json` and `runes/meanings.json` are the keywords and meanings from the asset package: short
+original summaries of common modern interpretations, written for that package.

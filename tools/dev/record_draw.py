@@ -15,6 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from PySide6.QtCore import QRect  # noqa: E402
+from PySide6.QtGui import QColor, QImage, QPainter  # noqa: E402
 from PySide6.QtWidgets import QApplication, QScrollArea  # noqa: E402
 
 from sibyl.core import theme, tools  # noqa: E402
@@ -52,21 +53,38 @@ def main():
     (home.draw_tarot if kind == "tarot" else home.cast_runes)()
     end = max(it._reveal.flip_at + it._reveal.flip for it in items) + 0.8
     tmp = Path(tempfile.mkdtemp())
+    frames = []
     for n in range(int(end * fps) + 1):
         for _ in range(3):
             app.processEvents()
         for it in items:
             it._reveal._tick()
             it.repaint()
-        card.grab(QRect(0, 0, card.width(), card.height())).save(str(tmp / f"f{n:04d}.png"))
+        frames.append(card.grab(QRect(0, 0, card.width(), card.height())).toImage())
         now[0] += 1 / fps
+    # Every frame must be the same size for FFmpeg: pad to the largest (the card can grow when the text lands).
+    fw = max(f.width() for f in frames)
+    fh = max(f.height() for f in frames)
+    if len({(f.width(), f.height()) for f in frames}) > 1:
+        print("note: the card changed size during the animation (layout jump)", file=sys.stderr)
+    bg = QColor(theme.tokens().bg)
+    for n, f in enumerate(frames):
+        canvas = QImage(fw, fh, QImage.Format_ARGB32)
+        canvas.fill(bg)
+        p = QPainter(canvas)
+        p.drawImage(0, 0, f)
+        p.end()
+        canvas.save(str(tmp / f"f{n:04d}.png"))
     ff = tools.ffmpeg_path() or "ffmpeg"
     scale = sys.argv[5] if len(sys.argv) > 5 else "iw"
-    subprocess.run([str(ff), "-v", "error", "-y", "-framerate", str(fps), "-i", str(tmp / "f%04d.png"), "-vf",
-                    f"scale={scale}:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=256:stats_mode=full[p];"
-                    "[b][p]paletteuse=dither=sierra2_4a", "-loop", "0", str(out)], check=True)
+    pal = tmp / "palette.png"
+    common = [str(ff), "-v", "error", "-y", "-framerate", str(fps), "-i", str(tmp / "f%04d.png")]
+    subprocess.run(common + ["-vf", f"scale={scale}:-1:flags=lanczos,palettegen=max_colors=256:stats_mode=full",
+                             str(pal)], check=True)
+    subprocess.run(common + ["-i", str(pal), "-lavfi", f"scale={scale}:-1:flags=lanczos[v];[v][1:v]paletteuse=dither=sierra2_4a",
+                             "-loop", "0", str(out)], check=True)
     shutil.rmtree(tmp, ignore_errors=True)
-    print(out, n + 1, "frames")
+    print(out, len(frames), "frames")
 
 
 if __name__ == "__main__":
