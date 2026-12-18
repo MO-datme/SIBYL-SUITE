@@ -21,7 +21,7 @@ orrery, the Latin word list and the sayings were written or drawn in code for th
 | OGGCULTIST: album lookups | Music › Find cover online | MusicBrainz + Cover Art Archive, only on request |
 | EIDOLITH: player (12 fps preview) | Video › Player | A real hardware-accelerated player via Qt Multimedia, with tracks, subtitles, speed, A–B, screenshots, frame step, resume |
 | EIDOLITH: AV1/HEVC/H.264 profiles, GPU probe, queue that continues past failures, per-job logs, tidy names, HDR refused, originals untouched | Video › Convert and Queue | One click: AV1 at most 720p/30 fps with the main audio track as stereo Opus in MKV (no profiles); queue, logs, tidy names, HDR refusal kept; plus a 20-second size/time estimate, compare source and result, copy diagnostics |
-| AUGURSPEX: 1–9 charts, line/candles, signals, observation table, source details, status badges, CSV import/export with formula guard, keys never written to disk, cool-downs | Markets | Same rules ("never draw a value no source supplied"), plus crosshair read-out, zoom/pan, SMA 50 and Bollinger overlays, optional keychain storage |
+| AUGURSPEX: 1–9 charts, line/candles, signals, observation table, source details, status badges, CSV import/export with formula guard, keys never written to disk, cool-downs | Markets | Same rules ("never draw a value no source supplied"), plus crosshair read-out, zoom/pan, SMA 50 and Bollinger overlays, optional keychain storage, keyless sources for every kind of market (several per market, asked in parallel and cross-checked), commodities and rates, and a toggleable speculative projection |
 | OVERCAST: broad outlooks, scenarios, gloom index, signposts, pre-mortem, ensemble runs averaged in code, ledger, calendar + .ics, Brier, gloom bias, calibration, news/briefings, methods | Forecast | Same method; works with LM Studio, Ollama or llama.cpp; the model server must be local |
 | PASSPHRASE (DICEKEY): three words, alliterating pair, two digits and a symbol, per-part re-roll, 60 s clipboard clear | Passphrase › Signature phrase | Same rules and entropy (44.3 bits), plus classic passphrases and passwords, strength meter and crack-time estimate |
 | TOUCH TYPE: Home Row, Word Sprint, Keyfall, Sentence Lab, finger guidance, best scores | Typing | Lessons are now adaptive (keybr-style), plus a progress chart and per-key heatmap |
@@ -74,6 +74,21 @@ first, decent quality second. Research behind the fixed recipes:
 criticised for paywalls on indicators/layouts and for overwhelming newcomers. → *Decisions:* everything free and
 local, layouts of 1–9 charts, a small set of useful overlays behind one *Overlays* menu, and a crosshair read-out;
 every chart names its source, and *Source details* says why a source failed.
+
+**Market data reliability** (owner, December 2026: "often states there is no available data"): the cause was that
+stocks, funds and indices had only keyed sources plus an opt-in Yahoo, so a fresh install had nothing to ask. →
+*Decisions:* every market kind has at least two keyless sources from different organisations
+(`sibyl/markets/providers_crypto.py`, `providers_equity.py`, `providers_macro.py`); the router asks three at a time
+in priority order and keeps the best-ranked answer, then compares its last five shared closes with another source
+(tolerances in `data.AGREE`; Yahoo's two hosts, and Frankfurter's two hosts, count as one source). A disagreement is
+shown, not hidden or averaged, because averaging would draw values no source reported. Old cached data is shown,
+marked, rather than an empty chart. Undocumented web endpoints (Yahoo, Nasdaq.com, CNBC) send a browser
+User-Agent because they refuse unknown clients; they are on by default and can be switched off.
+
+**Projection** (`sibyl/markets/projection.py`): a straight-line fit to log prices over the last 60–250 bars, with
+the slope shrunk by how significant it is (w = t²/(1+t²)) and capped, volatility from a blend of sample and EWMA
+variance, and lognormal 50% and 80% bands that widen with √t. It is drawn dashed and shaded after a "now" line,
+labelled speculative, and never mixed into the real series, the signals or the CSV export.
 
 **Forecasting** (Metaculus, prediction-market UI write-ups): what works is scoring that rewards early, updated
 forecasts and a visible track record; the record "isn't visible by default" on Metaculus. → *Decisions:* the track

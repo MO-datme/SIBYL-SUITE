@@ -18,7 +18,8 @@ from sibyl.shell.base import WorkspaceBase
 RANGES = [("1m", "1M", 22), ("3m", "3M", 66), ("6m", "6M", 130), ("1y", "1Y", 260), ("5y", "5Y", 1300),
           ("max", "Max", 0)]
 INTERVALS = [("1h", "Hour"), ("1d", "Day"), ("1w", "Week"), ("1mo", "Month")]
-KIND_NAMES = {"crypto": "Crypto", "fx": "Currencies", "stock": "Stocks", "etf": "Funds", "index": "Indices"}
+KIND_NAMES = {"crypto": "Crypto", "fx": "Currencies", "stock": "Stocks", "etf": "Funds", "index": "Indices",
+              "commodity": "Commodities", "rate": "Rates and yields"}
 
 
 def range_bars(rng: str, interval: str) -> int:
@@ -92,8 +93,9 @@ class KeysDialog(QDialog):
             grid.addWidget(ui.label(help_, "Faint", wrap=True), row * 2 + 1, 1)
         lay.addLayout(grid)
         self.remember = QCheckBox("Remember keys in the system keychain")
-        self.unofficial = QCheckBox("Allow the unofficial Yahoo source (undocumented; its terms restrict automated use)")
-        self.unofficial.setChecked(bool(service.prefs.get("unofficial")))
+        self.unofficial = QCheckBox("Use unofficial web sources (Yahoo Finance, Nasdaq.com, CNBC): keyless but "
+                                    "undocumented; their terms restrict automated use")
+        self.unofficial.setChecked(bool(service.prefs.get("unofficial_web")))
         lay.addWidget(self.remember)
         lay.addWidget(self.unofficial)
         lay.addStretch(1)
@@ -106,8 +108,8 @@ class KeysDialog(QDialog):
         for name, e in self.edits.items():
             if e.text().strip() != data.api_key(name):
                 msgs.add(data.set_api_key(name, e.text(), self.remember.isChecked()))
-        service.prefs.set("unofficial", self.unofficial.isChecked())
-        data._session_keys["unofficial"] = "1" if self.unofficial.isChecked() else ""
+        service.prefs.set("unofficial_web", self.unofficial.isChecked())
+        data._session_keys["unofficial"] = "1" if self.unofficial.isChecked() else "0"
         service.shared_router().clear_cooldowns()
         return " ".join(msgs) or "Saved."
 
@@ -118,12 +120,13 @@ class Bridge(QObject):
 
 class MarketsWorkspace(WorkspaceBase):
     COMMANDS = [("Refresh markets", "refresh_all"), ("Add a market", "add_market"),
-                ("Market data sources and keys", "keys_dialog"), ("Export market CSV", "export_csv")]
+                ("Market data sources and keys", "keys_dialog"), ("Export market CSV", "export_csv"),
+                ("Toggle price projection", "toggle_projection")]
 
     def __init__(self, shell=None):
         super().__init__(shell)
         self.prefs = service.prefs
-        data._session_keys["unofficial"] = "1" if self.prefs.get("unofficial") else ""
+        data._session_keys["unofficial"] = "1" if self.prefs.get("unofficial_web") else "0"
         self.router = service.shared_router()
         self.pool = QThreadPool(self)
         self.pool.setMaxThreadCount(3)
@@ -143,10 +146,16 @@ class MarketsWorkspace(WorkspaceBase):
         self.layout_sel.setCurrentIndex(max(0, self.layout_sel.findData(self.prefs.get("layout"))))
         self.overlay_btn = ui.button("Overlays", "chart")
         self.overlay_btn.clicked.connect(self._overlay_menu)
+        self.proj_btn = ui.button("Projection", "sparkle", checkable=True,
+                                  tip="Show a speculative projection of future prices from the recent trend and "
+                                      "volatility, with 50% and 80% ranges. Not a forecast or advice.")
+        self.proj_btn.setChecked(bool((self.prefs.get("overlays") or {}).get("projection", False)))
+        self.proj_btn.toggled.connect(lambda on: self._set_overlay("projection", on))
         page.header.add(ui.button("Refresh", "refresh", lambda: self.load_all(force=True)),
                         ui.button("Export CSV", "export", self.export_csv),
                         ui.button("Data sources", "key", self.keys_dialog))
-        toolbar = ui.flow(self.interval, self.range, self.style_sel, self.layout_sel, self.overlay_btn)
+        toolbar = ui.flow(self.interval, self.range, self.style_sel, self.layout_sel, self.overlay_btn,
+                          self.proj_btn)
         page.add(toolbar)
 
         # watchlist
@@ -367,6 +376,8 @@ class MarketsWorkspace(WorkspaceBase):
             c.symbol = m.symbol
             c.style = self.prefs.get("style")
             c.overlays = dict(overlays)
+            c.overlays.setdefault("projection", False)
+            c.kind = m.kind
             c.selected = (i == 0 and len(self.charts) > 1)
             sub = ""
             badge = ""
@@ -392,8 +403,13 @@ class MarketsWorkspace(WorkspaceBase):
             a.toggled.connect(lambda on, k=key: self._set_overlay(k, on))
         m.exec(self.overlay_btn.mapToGlobal(self.overlay_btn.rect().bottomLeft()))
 
+    def toggle_projection(self):
+        self.proj_btn.toggle()
+
     def _set_overlay(self, k, on):
-        ov = dict(self.prefs.get("overlays"))
+        ov = dict(self.prefs.get("overlays") or {})
+        if bool(ov.get(k, False)) == on:
+            return
         ov[k] = on
         self.prefs.set("overlays", ov)
         self._apply_view()
@@ -434,6 +450,11 @@ class MarketsWorkspace(WorkspaceBase):
                             + (" Shown from the local cache because no source answered just now." if s.status == "cached" else "")
                             + (" The newest observation is older than expected for this market." if s.status == "stale" else "")
                             + "</p>")
+                if s.note:
+                    warn = s.status == "disputed"
+                    html.append(f"<p>{'<b>Check:</b> ' if warn else ''}{s.note}."
+                                + (" Both sources are shown as they reported; compare before relying on it." if warn else "")
+                                + "</p>")
             if s.attempts:
                 html.append("<table cellpadding=4><tr><th align=left>Source</th><th align=left>Result</th>"
                             "<th align=left>Detail</th></tr>")
@@ -442,9 +463,11 @@ class MarketsWorkspace(WorkspaceBase):
                     html.append(f"<tr><td>{a.source}</td><td>{res}</td><td>{a.message}</td></tr>")
                 html.append("</table>")
             if not s.bars and s.status == "setup":
-                html.append("<p><b>What to do:</b> open <i>Data sources</i> and add a free key (Stooq, Tiingo, "
-                            "Twelve Data or Alpha Vantage), or right-click the market and import a CSV.</p>")
-        html.append("<p style='color:gray'>Sources are tried in order: "
+                html.append("<p><b>What to do:</b> open <i>Data sources</i> and turn on the unofficial web sources "
+                            "or add a free key (Stooq, Tiingo, Twelve Data or Alpha Vantage), or right-click the "
+                            "market and import a CSV.</p>")
+        html.append("<p style='color:gray'>Sources are asked three at a time, best first, and the answer is "
+                    "cross-checked against a second source: "
                     + " → ".join(data.PROVIDERS[k][0] for k in data.ROUTES.get(m.kind, [])) + ".</p>")
         self.src_text.setHtml("".join(html))
 
