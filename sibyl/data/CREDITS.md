@@ -8,3 +8,13 @@ Creative Commons Attribution 3.0 United States (CC BY 3.0 US).
 ASCII mesh rasters of plaster casts from SMK Open (Statens Museum for Kunst, https://open.smk.dk),
 whose open images and 3D scans are released into the public domain (CC0). Each plate's MANIFEST line
 names its cast number.
+
+`tarot/rider-waite-smith/` is the Rider-Waite-Smith tarot (78 cards and the original "dried mud" back), drawn by
+Pamela Colman Smith and published by Rider & Company, London, in 1909. Public domain: published in 1909, and both
+creators died more than 70 years ago. Restored scans of a 1909 "Pam-A" deck from steve-p.org
+(https://steve-p.org/cards/RWSa.html), resized to 432 × 720 px. File names are the card ids, e.g. `knight-of-cups.jpg`.
+
+`runes/` holds the 24 Elder Futhark rune stones from the owner's Tarot & Rune asset package (cutouts with a
+transparent background, resized to 320 px tall). Glyph shapes: "Elder futhark" by Rallix, OpenGameArt.org
+(https://opengameart.org/content/elder-futhark), CC0. Stone photographs: generated with Grok (xAI) by the package's
+creator, then carved with those glyphs and edited; use is subject to that creator's rights under xAI's terms.

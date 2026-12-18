@@ -1,14 +1,15 @@
-"""Painted widgets for Home: the orrery, tarot cards, rune stones and sparklines."""
+"""Widgets for Home: the orrery, tarot cards and rune stones (bundled art, drawn fallback) and sparklines."""
 from __future__ import annotations
 
 import math
 from datetime import datetime, timezone
 
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
-from PySide6.QtGui import QColor, QFont, QLinearGradient, QPainter, QPainterPath, QPen, QRadialGradient
+from PySide6.QtGui import QColor, QFont, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap, QRadialGradient
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
 from sibyl.core import theme
+from sibyl.home import content
 
 # Mean orbital elements (J2000): period in days, mean longitude at epoch in degrees, display colour
 PLANETS = [("Mercury", 87.969, 252.25, "#B8B2A7"), ("Venus", 224.701, 181.98, "#E8C27A"),
@@ -118,26 +119,104 @@ SUIT_GLYPH = {"Major": "✶", "Wands": "⟊", "Cups": "◡", "Swords": "†", "P
 SUIT_COLOUR = {"Major": "#8B7CF6", "Wands": "#E0704F", "Cups": "#4C9AF0", "Swords": "#A1A9BA", "Pentacles": "#E9A23B"}
 
 
+_PIXMAPS: dict[str, QPixmap] = {}
+
+
+def _art(path) -> QPixmap | None:
+    """Load a bundled image once. Returns None when the file is missing, so callers can fall back to drawing."""
+    key = str(path)
+    if key not in _PIXMAPS:
+        _PIXMAPS[key] = QPixmap(key)
+    pm = _PIXMAPS[key]
+    return None if pm.isNull() else pm
+
+
+class _ScaledArt:
+    """Keeps one smoothly scaled copy of an image for the widget's current size and screen scale."""
+
+    def __init__(self):
+        self.key = None
+        self.pixmap = None
+
+    def get(self, widget: QWidget, path, w: float, h: float) -> QPixmap | None:
+        src = _art(path)
+        if src is None:
+            return None
+        dpr = widget.devicePixelRatioF()
+        key = (str(path), round(w), round(h), dpr)
+        if key != self.key:
+            pm = src.scaled(max(1, round(w * dpr)), max(1, round(h * dpr)), Qt.KeepAspectRatio, Qt.SmoothTransformation)
+            pm.setDevicePixelRatio(dpr)
+            self.key, self.pixmap = key, pm
+        return self.pixmap
+
+
+def _soft_shadow(p: QPainter, r: QRectF, radius: float, offset: QPointF, alpha: int):
+    """A few stacked translucent rounded rects: a cheap blur-like shadow."""
+    p.save()
+    p.setPen(Qt.NoPen)
+    for i in range(6, 0, -1):
+        grow = i * 1.6
+        p.setBrush(QColor(0, 0, 0, max(1, alpha // (i + 2))))
+        p.drawRoundedRect(r.translated(offset).adjusted(-grow, -grow, grow, grow), radius + grow, radius + grow)
+    p.restore()
+
+
 class TarotCard(QWidget):
+    """A Rider-Waite-Smith card (1909 art), turned 180 degrees when reversed. Shows the card back before a draw."""
+
     def __init__(self):
         super().__init__()
         self.card: dict | None = None
         self.reversed = False
         self.position = ""
+        self._scaled = _ScaledArt()
         self.setMinimumSize(120, 200)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
 
     def set_card(self, card, reversed_, position):
         self.card, self.reversed, self.position = card, reversed_, position
+        name = card["name"] + (" (reversed)" if reversed_ else "")
+        self.setToolTip(name)
+        self.setAccessibleName(f"{position}: {name}" if position else name)
         self.update()
 
     def paintEvent(self, _):
         t = theme.tokens()
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        h = self.height() - 4
-        w = min(self.width() - 4, h * 0.6)
-        r = QRectF((self.width() - w) / 2, 2, w, h)
+        p.setRenderHint(QPainter.SmoothPixmapTransform)
+        h = self.height() - 10
+        w = min(self.width() - 10, h * 0.6)
+        h = w / 0.6
+        r = QRectF((self.width() - w) / 2, (self.height() - h) / 2 - 2, w, h)
+        path = content.tarot_image(self.card) if self.card else content.tarot_back()
+        pm = self._scaled.get(self, path, w, h)
+        if pm is None:
+            self._paint_drawn(p, t, r, w)
+            p.end()
+            return
+        radius = max(4.0, w * 0.045)
+        _soft_shadow(p, r, radius, QPointF(0, 3), 110 if t.mode == "dark" else 60)
+        clip = QPainterPath()
+        clip.addRoundedRect(r, radius, radius)
+        p.save()
+        p.setClipPath(clip)
+        if self.reversed:
+            p.translate(r.center())
+            p.rotate(180)
+            p.translate(-r.center())
+        pr = QRectF(0, 0, pm.width() / pm.devicePixelRatio(), pm.height() / pm.devicePixelRatio())
+        pr.moveCenter(r.center())
+        p.drawPixmap(pr.topLeft(), pm)
+        p.restore()
+        p.setPen(QPen(QColor(0, 0, 0, 90) if t.mode == "dark" else QColor(t.border), 1))
+        p.setBrush(Qt.NoBrush)
+        p.drawRoundedRect(r.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius)
+        p.end()
+
+    def _paint_drawn(self, p, t, r, w):
+        """Fallback when the art files are missing: the original drawn card."""
         col = QColor(SUIT_COLOUR.get(self.card["suit"], t.accent) if self.card else t.border)
         g = QLinearGradient(r.topLeft(), r.bottomRight())
         g.setColorAt(0, QColor(t.surface2))
@@ -151,7 +230,6 @@ class TarotCard(QWidget):
         if not self.card:
             p.setPen(QColor(t.faint))
             p.drawText(r, Qt.AlignCenter, "✶")
-            p.end()
             return
         p.save()
         if self.reversed:
@@ -175,24 +253,52 @@ class TarotCard(QWidget):
         p.drawText(QRectF(inner.left() + 2, inner.bottom() - 40, inner.width() - 4, 36), Qt.AlignCenter | Qt.TextWordWrap,
                    self.card["name"])
         p.restore()
-        p.end()
 
 
 class RuneStone(QWidget):
+    """A carved Elder Futhark stone (photographed art with a transparent background) with a soft shadow."""
+
     def __init__(self):
         super().__init__()
         self.rune = None
+        self._scaled = _ScaledArt()
         self.setMinimumSize(90, 110)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
 
     def set_rune(self, rune):
         self.rune = rune
+        self.setToolTip(f"{rune[0]} ({rune[1]})")
+        self.setAccessibleName(rune[0])
         self.update()
 
     def paintEvent(self, _):
         t = theme.tokens()
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
+        p.setRenderHint(QPainter.SmoothPixmapTransform)
+        pm = self._scaled.get(self, content.rune_image(self.rune), self.width() - 12, self.height() - 14) \
+            if self.rune else None
+        if pm is None:
+            self._paint_drawn(p, t)
+            p.end()
+            return
+        w, h = pm.width() / pm.devicePixelRatio(), pm.height() / pm.devicePixelRatio()
+        r = QRectF((self.width() - w) / 2, (self.height() - h) / 2 - 3, w, h)
+        # The stones are lit from the upper left, so the shadow falls down and to the right.
+        shadow = r.adjusted(w * 0.10, h * 0.12, -w * 0.04, h * 0.02).translated(w * 0.04, h * 0.05)
+        g = QRadialGradient(shadow.center(), max(shadow.width(), shadow.height()) * 0.55)
+        a = 150 if t.mode == "dark" else 90
+        g.setColorAt(0, QColor(0, 0, 0, a))
+        g.setColorAt(0.75, QColor(0, 0, 0, a // 3))
+        g.setColorAt(1, QColor(0, 0, 0, 0))
+        p.setPen(Qt.NoPen)
+        p.setBrush(g)
+        p.drawEllipse(shadow.adjusted(-6, -6, 6, 6))
+        p.drawPixmap(r.topLeft(), pm)
+        p.end()
+
+    def _paint_drawn(self, p, t):
+        """Fallback when the art files are missing: a drawn stone with the glyph in text."""
         s = min(self.width(), self.height()) - 8
         r = QRectF((self.width() - s * 0.8) / 2, (self.height() - s) / 2, s * 0.8, s)
         g = QRadialGradient(r.center() - QPointF(s * 0.15, s * 0.2), s * 0.8)
@@ -209,7 +315,6 @@ class RuneStone(QWidget):
             p.setFont(f)
             p.setPen(QColor("#F2D58A"))
             p.drawText(r, Qt.AlignCenter, self.rune[1])
-        p.end()
 
 
 class Sparkline(QWidget):

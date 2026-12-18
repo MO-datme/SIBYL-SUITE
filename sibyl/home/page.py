@@ -5,7 +5,7 @@ import hashlib
 import secrets
 from datetime import date, datetime
 
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import QGridLayout
 
 from sibyl.core import ui
@@ -159,6 +159,10 @@ class HomeWorkspace(WorkspaceBase):
         card = ui.Card("Three-card reading", "Past, present and possible future. For reflection, not prediction.")
         self.tarot_widgets = [TarotCard() for _ in range(3)]
         self.tarot_text = [ui.label("", "Muted", wrap=True) for _ in range(3)]
+        for lab in self.tarot_text:
+            # Room for three lines under every card, so a longer meaning doesn't shrink its card.
+            lab.setAlignment(Qt.AlignLeft | Qt.AlignTop)
+            lab.setMinimumHeight(lab.fontMetrics().lineSpacing() * 3 + 4)
         row = ui.hbox(spacing=12)
         for i in range(3):
             col = ui.vbox(ui.label(content.POSITIONS[i], "Faint"), self.tarot_widgets[i], self.tarot_text[i], spacing=6)

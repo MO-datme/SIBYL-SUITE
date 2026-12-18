@@ -1,5 +1,12 @@
-"""Content for the Home dashboard, written for this suite: Latin words, sayings, tarot and runes."""
+"""Content for the Home dashboard: Latin words, sayings, tarot and runes.
+
+Text is written for this suite. Card and rune art lives in sibyl/data/tarot and sibyl/data/runes (see CREDITS.md).
+"""
 from __future__ import annotations
+
+from pathlib import Path
+
+from sibyl.core import paths
 
 # (word, classical IPA, ecclesiastical IPA, part of speech, meaning, example, example translation)
 LATIN = [
@@ -123,13 +130,33 @@ RANKS = [("Ace", "a seed of"), ("Two", "a balance in"), ("Three", "early growth 
 def tarot_deck() -> list[dict]:
     deck = []
     for i, (name, up, rev) in enumerate(MAJOR_ARCANA):
-        deck.append({"name": name, "numeral": _roman(i) if i else "0", "suit": "Major", "upright": up, "reversed": rev})
+        deck.append({"id": _card_id(name), "name": name, "numeral": _roman(i) if i else "0", "suit": "Major",
+                     "upright": up, "reversed": rev})
     for suit, element, domain in SUITS:
         for rank, phrase in RANKS:
-            deck.append({"name": f"{rank} of {suit}", "numeral": rank if len(rank) > 3 else rank,
+            deck.append({"id": _card_id(f"{rank} of {suit}"), "name": f"{rank} of {suit}", "numeral": rank if len(rank) > 3 else rank,
                          "suit": suit, "upright": f"{phrase} {domain}",
                          "reversed": f"{phrase} {domain}, blocked or turned inward"})
     return deck
+
+
+def _card_id(name: str) -> str:
+    """'The High Priestess' -> 'the-high-priestess', the file name of the card's art."""
+    return name.lower().replace(" ", "-")
+
+
+def tarot_image(card: dict) -> Path:
+    """Rider-Waite-Smith art for a card (Pamela Colman Smith, 1909; public domain)."""
+    return paths.data_file(f"tarot/rider-waite-smith/{card['id']}.jpg")
+
+
+def tarot_back() -> Path:
+    return paths.data_file("tarot/rider-waite-smith/back.jpg")
+
+
+def rune_image(rune: tuple) -> Path:
+    """Carved stone (transparent background) for a rune tuple from RUNES."""
+    return paths.data_file(f"runes/{rune[0].lower()}.png")
 
 
 def _roman(n: int) -> str:

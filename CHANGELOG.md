@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+- Home: the three-card reading now shows the real Rider-Waite-Smith cards (Pamela Colman Smith, 1909, public
+  domain), turned upside down when reversed, with the original card back before a draw. The rune cast shows carved
+  Elder Futhark stones with a soft shadow. Art is in `sibyl/data/tarot` and `sibyl/data/runes`; if the files are
+  missing, the old drawn cards and stones are used. Meanings under the cards now keep three lines of room, so a long
+  meaning no longer shrinks its card.
+
 ## 1.0.3 — 17 December 2026
 - Linux launcher: when double-clicked with setup still to do, it reopens itself in Konsole (or another terminal)
   so the first-run install is visible, and starts the app when done; startup errors are logged and shown in a
