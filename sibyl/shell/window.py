@@ -200,7 +200,7 @@ class WelcomeDialog(QDialog):
         card = ui.Card()
         card.add(grid)
         lay.addWidget(card, 1)
-        lay.addWidget(ui.label("Tips: Ctrl+K searches every workspace and action. Ctrl+1 to Ctrl+8 switch workspaces. "
+        lay.addWidget(ui.label("Tips: Ctrl+K searches every workspace and action. Ctrl+1 to Ctrl+9 switch workspaces. "
                                "Space plays or pauses music. F1 opens this guide again.", "Muted", wrap=True))
         close = ui.button("Get started", primary=True, on_click=self.accept)
         lay.addLayout(ui.hbox("stretch", close))

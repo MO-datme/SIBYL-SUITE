@@ -6,15 +6,16 @@ Read this first, then `docs/DESIGN.md` (feature map and design reasons) and `CHA
 
 Sibyl Suite is a desktop app for **Windows 10/11** and **Linux (Fedora KDE is the main target)**. It rebuilds the
 functionality of the owner's earlier program, *Marble Oracle 0.5.5* (Python/Tk), with a new design and layout.
-It has eight workspaces in one window:
+It has nine workspaces in one window:
 
 | Workspace | Package | What it does |
 |---|---|---|
-| Home | `sibyl/home` | Greeting, Latin word of the day (with IPA and speech), orrery and moon phase, tarot, runes, the **Plate Vault** rotating ASCII statues, market and forecast glances, a Latin saying |
+| Home | `sibyl/home` | Greeting, Latin word of the day (with IPA and speech), a gilded orrery medallion and moon phase, tarot, runes, the **Plate Vault** rotating ASCII statues, market and forecast glances, a Latin saying |
 | Music | `sibyl/music` | Library (SQLite), playlists (JSON plus M3U), shuffle bags and repeat modes, hold-to-fast-forward, converter (Opus/MP3/AAC/Vorbis/FLAC), cover designer, MusicBrainz/Cover Art Archive lookup |
 | Video | `sibyl/video` | Player with subtitles, A–B loop, frame step, compare. AV1/HEVC/H.264 and GPU encode queue with logs, estimates and tidy names. HDR detection |
 | Markets | `sibyl/markets` | Watchlist, 1–9 chart grid, line/candles, SMA/EMA/RSI/Bollinger, several data providers with fallback, cooldowns and a disk cache, CSV import/export |
 | Forecast | `sibyl/forecast` | Local LLM (LM Studio or any OpenAI-compatible server on localhost), RSS evidence, outlooks, questions, ledger with Brier/log-loss/calibration, `.ics` calendar export, gloom index |
+| Orrery | `sibyl/orrery` | The Gilded Orrery: live Sun, Moon and planets at their true directions (painted sprites, zodiac ring), selected-body card, where each stands from Earth, *Today's sky* reading with a disclaimer, and Now / 1 day/s / 1 month/s / ±10-year time controls |
 | Passphrase | `sibyl/keys` | DICEKEY signature (≈44.33 bits, rerolls per part), EFF passphrases, passwords, a clipboard that clears after 60 s |
 | Typing | `sibyl/typing_trainer` | Adaptive lessons, Word Sprint, Keyfall, Sentence Lab, progress history |
 | Settings | `sibyl/shell/settings_page.py` | Theme (dark/light plus 5 accents), FFmpeg status and install, data folders, shortcuts, about |
@@ -56,7 +57,7 @@ Do not switch back to the full `PySide6` package: it pulls in WebEngine, which i
 ## 4. Tests and checks
 
 ```bash
-SIBYL_OFFLINE=1 QT_QPA_PLATFORM=offscreen python -m unittest tests.test_logic tests.test_gui   # 33 tests, ~10 s
+SIBYL_OFFLINE=1 QT_QPA_PLATFORM=offscreen python -m unittest tests.test_logic tests.test_gui tests.test_orrery   # 43 tests, ~15 s
 ruff check --select F sibyl tests
 ```
 
@@ -115,7 +116,9 @@ Verified in a Linux container (offscreen Qt):
 
 ## 7. Known gaps and ideas
 
-* Marble Oracle's animated train "transmission" scene on Home was not rebuilt. The orrery took its place. The owner
+* Marble Oracle's animated train "transmission" scene on Home was not rebuilt. The orrery took its place (now the
+  owner's Gilded Orrery package: `sibyl/orrery/core.py` is a port of its `orrery-core.js`, which stays the source of
+  truth; don't change the maths, and keep `tests/test_orrery.py` passing). The owner
   has not said whether they want it, so ask before building it, and remember rule 1.
 * The Home "Saying" card is tall and mostly empty in wide layouts. The grid could be rebalanced.
 * There is no auto-update. Launchers reinstall dependencies only when `requirements.txt` changes.

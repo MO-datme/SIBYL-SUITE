@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import secrets
+import time
 from datetime import date, datetime
 
 from PySide6.QtCore import QTimer
@@ -13,7 +14,9 @@ from sibyl.core.store import Settings
 from sibyl.core.worker import run_async
 from sibyl.home import content
 from sibyl.home.marble_archive import PlateVault
-from sibyl.home.widgets import Orrery, RuneStone, Sparkline, TarotCard, moon_phase
+from sibyl.home.widgets import RuneStone, Sparkline, TarotCard
+from sibyl.orrery import core as sky_core
+from sibyl.orrery.widgets import MoonGlyph, OrreryView
 from sibyl.shell import registry
 from sibyl.shell.base import WorkspaceBase
 
@@ -59,6 +62,7 @@ class HomeWorkspace(WorkspaceBase):
         return "Good morning" if h < 12 else "Good afternoon" if h < 18 else "Good evening"
 
     def _tick(self):
+        self._show_sky()
         self.page.header.title.setText(self._greeting())
         self.page.header.subtitle.setText(datetime.now().strftime("%A %d %B %Y"))
 
@@ -114,9 +118,25 @@ class HomeWorkspace(WorkspaceBase):
 
     # sky ---------------------------------------------------------------
     def _sky_card(self):
-        card = ui.Card("The sky today", "Planets at their mean positions around the sun, drifting forward in time.")
-        card.add(Orrery())
+        card = ui.Card("The sky today")
+        card.add_action(ui.button("Open", None, lambda: self.shell.open_workspace("orrery"), flat=True,
+                                  tip="The full orrery, with today's sky and time controls"))
+        self.orrery = OrreryView(compact=True)
+        self.orrery.setFixedHeight(260)
+        self.orrery.clicked.connect(lambda: self.shell.open_workspace("orrery"))
+        self.moon_glyph = MoonGlyph(22)
+        self.sky_line = ui.label("", "Muted", wrap=True)
+        card.add(self.orrery, ui.hbox(self.moon_glyph, self.sky_line, spacing=10))
+        self._show_sky()
         return card
+
+    def _show_sky(self):
+        sky = sky_core.compute_sky(time.time() * 1000)
+        self.orrery.set_time(sky.time_ms)
+        sun, moon = sky.bodies["sun"], sky.bodies["moon"]
+        self.moon_glyph.set_elongation(moon["elongation"])
+        self.sky_line.setText(f"Sun in {sun['sign'].name} · Moon in {moon['sign'].name}, "
+                              f"{moon['phase'].lower()} ({moon['illumination'] * 100:.0f}% lit)")
 
     # plate vault: the original's rotating ASCII marble statues ----------
     def _gallery_card(self):
@@ -319,8 +339,8 @@ class HomeWorkspace(WorkspaceBase):
         card = ui.Card("Saying")
         card.add(ui.label(f"<span style='font-size:14pt'><i>{latin}</i></span>", wrap=True),
                  ui.label(english, wrap=True), ui.label(f"— {who}", "Faint"), "stretch")
-        age, name, illum = moon_phase()
-        card.add(ui.label(f"Moon: {name.lower()}, {illum * 100:.0f}% lit", "Faint"))
+        moon = sky_core.compute_sky(time.time() * 1000).bodies["moon"]
+        card.add(ui.label(f"Moon: {moon['phase'].lower()}, {moon['illumination'] * 100:.0f}% lit", "Faint"))
         return card
 
     def _launch_row(self):

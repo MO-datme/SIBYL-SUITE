@@ -2,8 +2,9 @@
 
 Sibyl Suite is a from-scratch rebuild of the functionality of *Marble Oracle 0.5.5*. No code, artwork, fonts, sounds
 or data files were taken from it; the only bundled data file is the EFF Long Wordlist (CC BY 3.0 US), obtained from the
-`xkcdpass` package and credited in `sibyl/data/CREDITS.md`. All icons, the app mark, the tarot and rune artwork, the
-orrery, the Latin word list and the sayings were written or drawn in code for this project.
+`xkcdpass` package and credited in `sibyl/data/CREDITS.md`. The Gilded Orrery (planet sprites, layout, maths and
+lore text) comes from the owner's Gilded Orrery package, also credited there. All icons, the app mark, the tarot and rune artwork, the
+Latin word list and the sayings were written or drawn in code for this project.
 
 ## 1. What the original did, and where it lives now
 
@@ -12,7 +13,7 @@ orrery, the Latin word list and the sayings were written or drawn in code for th
 | HOME: Latin word of the moment with IPA and recorded voices | Home › Word of the day | 60 hand-written entries, classical and Church IPA, example sentence; *Say it* uses the system's speech engine |
 | HOME: tarot, runes | Home › Three-card reading, Rune cast | Full 78-card deck and 24 Elder Futhark runes, drawn in code; today's draw is remembered |
 | HOME: Plate Vault (rotating ASCII marble statues) | Home › Plate vault | Carried over from the original at the owner's request: the same 14-plate archive, loader, fit/downsample logic, micro-glyph rasteriser and limestone inks, with the same 16 s dwell and 8 s turn. Adds previous/next/pause controls |
-| HOME: the train "transmission" scene | Home › The sky today | Replaced by an animated orrery with real mean planetary positions and the moon's phase |
+| HOME: the train "transmission" scene | Home › The sky today, and the Orrery workspace | Replaced by the owner's Gilded Orrery: a night-sky medallion on Home, and a full workspace with true planet directions, selected-body card, Today's sky reading and time controls. See "Gilded Orrery" below |
 | HOME: rotating watchlist chart | Home › Markets card | Sparklines and change for the first four watchlist markets |
 | OGGCULTIST: library, artists, albums, playlists | Music › Songs, Albums, Artists, Playlists | Plus smart playlists (most played, recently added), M3U import/export, drag-and-drop |
 | OGGCULTIST: shuffle, repeat off/all/album/one, previous through history, click-to-seek, hold to fast-forward | Music player | Same behaviour, plus an editable *Up next* queue and resume |
@@ -63,11 +64,39 @@ weaknesses are non-dictionary practice words, no capitals/punctuation and no fin
 *Decisions:* adaptive lessons use real words from unlocked letters where possible; Sentences mode covers capitals and
 punctuation; an on-screen keyboard shows which finger to use.
 
+## Gilded Orrery
+
+The owner supplied a complete feature package (design spec, data contract, JavaScript core, sprites, reference page).
+Choices made fitting it into a PySide6 app:
+
+- **Where it lives.** A workspace of its own (the spec's layout needs about 1300 px: a 900 px orrery, a 400 px side
+  column and a three-column *Today's sky*), plus a compact medallion on Home's *The sky today* card that opens it.
+- **Maths.** `orrery-core.js` ported line by line to `sibyl/orrery/core.py` (same names in the data, same test
+  values). The package's rule is not to change the maths; the JS file stays the source of truth.
+- **Look.** The workspace always uses the package's night-sky palette (sky, panel, gold, parchment, vermilion only
+  for selection, lapis for the retrograde note), whatever the app theme: the orrery is art, and the spec's contrast
+  figures are for that palette. Structure keeps the app's own sans-serif for data and controls; Cinzel,
+  Cormorant Garamond and UnifrakturMaguntia are used for the manuscript parts only, as the spec splits old and new.
+  Fonts are bundled because Qt can't fetch web fonts. Static weights were cut from the Google Fonts variable files
+  (Qt registered the variable Cinzel only as Regular, so bold titles came out thin); the Cormorant cut is renamed
+  "Sibyl Cormorant" so it never clashes with a system copy.
+- **Drawing.** One `QPainter` pass (`sibyl/orrery/widgets.py`) in the spec's order: stars, zodiac rings and
+  glyphs, dashed orbits (the selected one brighter), the Sun's glow, sprites (Sun first), each night side as the
+  spec's CSS gradient clipped to an inset circle, the vermilion selection ring, label pills. Sprites come from the
+  smallest bundled size that covers the device pixels (128, 256 or 512), so high-DPI screens stay sharp.
+- **Motion.** Live mode redraws once a second; running redraws about 30 times a second (about 4 ms a frame here),
+  with the text panels refreshed 4 times a second. There is no position easing, so nothing to turn off for
+  reduced motion.
+- **Narrow windows.** When the workspace is under about 1250 px wide the header and footer stack into two rows;
+  under about 1140 px the side column moves under the orrery; under about 980 px the reading columns stack.
+- **Differences from the reference page.** Labels keep a 7.8 px minimum gap at small sizes; clicking a body uses a
+  hit circle (the Sun's is its face, so planets over its rays win); arrow keys move the selection.
+
 ## 3. Interface principles
 
 - One window, a quiet sidebar grouped as Media / Insight / Tools, a large page title with a one-line description,
   rounded cards, segmented controls, thin scrollbars, sentence-case labels.
-- Ctrl+K command palette reaches every workspace and action; Ctrl+1…8 switch workspaces.
+- Ctrl+K command palette reaches every workspace and action; Ctrl+1…9 switch workspaces.
 - Background work never blocks the window; every failure says what happened and what to do.
 - Safety rules are visible in the interface copy: "Originals are never changed", "History, not live quotes".
 - Qt (PySide6) gives native file dialogs, high-DPI scaling and Wayland support on Fedora KDE, and the same look on

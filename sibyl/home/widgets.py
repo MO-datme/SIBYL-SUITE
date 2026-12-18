@@ -1,118 +1,12 @@
-"""Painted widgets for Home: the orrery, tarot cards, rune stones and sparklines."""
+"""Painted widgets for Home: tarot cards, rune stones and sparklines."""
 from __future__ import annotations
 
-import math
-from datetime import datetime, timezone
 
-from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
+from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QLinearGradient, QPainter, QPainterPath, QPen, QRadialGradient
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
 from sibyl.core import theme
-
-# Mean orbital elements (J2000): period in days, mean longitude at epoch in degrees, display colour
-PLANETS = [("Mercury", 87.969, 252.25, "#B8B2A7"), ("Venus", 224.701, 181.98, "#E8C27A"),
-           ("Earth", 365.256, 100.46, "#5FA8F5"), ("Mars", 686.980, 355.45, "#E0704F"),
-           ("Jupiter", 4332.59, 34.40, "#D9A86C"), ("Saturn", 10759.22, 49.94, "#E3D09B")]
-J2000 = datetime(2000, 1, 1, 12, tzinfo=timezone.utc)
-SYNODIC = 29.530588853
-NEW_MOON_REF = datetime(2000, 1, 6, 18, 14, tzinfo=timezone.utc)
-
-
-def moon_phase(now: datetime | None = None) -> tuple[float, str, float]:
-    """(age in days, name, illuminated fraction) from the mean synodic month. Good to about a day."""
-    now = now or datetime.now(timezone.utc)
-    age = ((now - NEW_MOON_REF).total_seconds() / 86400) % SYNODIC
-    illum = (1 - math.cos(2 * math.pi * age / SYNODIC)) / 2
-    names = ["New moon", "Waxing crescent", "First quarter", "Waxing gibbous", "Full moon", "Waning gibbous",
-             "Last quarter", "Waning crescent"]
-    return age, names[int((age / SYNODIC) * 8 + 0.5) % 8], illum
-
-
-def planet_longitudes(now: datetime | None = None) -> list[tuple[str, float, str]]:
-    now = now or datetime.now(timezone.utc)
-    d = (now - J2000).total_seconds() / 86400
-    return [(n, math.radians((l0 + 360 * d / p) % 360), c) for n, p, l0, c in PLANETS]
-
-
-class Orrery(QWidget):
-    """The planets in their present heliocentric longitudes (mean motion), slowly drifting, with the moon's phase."""
-
-    def __init__(self):
-        super().__init__()
-        self.setMinimumSize(260, 240)
-        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
-        self.offset_days = 0.0
-        self.timer = QTimer(self, interval=50, timeout=self._step)
-
-    def showEvent(self, e):
-        self.timer.start()
-        super().showEvent(e)
-
-    def hideEvent(self, e):
-        self.timer.stop()
-        super().hideEvent(e)
-
-    def _step(self):
-        self.offset_days += 0.6
-        self.update()
-
-    def paintEvent(self, _):
-        t = theme.tokens()
-        p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
-        w, h = self.width(), self.height()
-        c = QPointF(w / 2, h / 2)
-        R = min(w, h) / 2 - 12
-        now = datetime.now(timezone.utc)
-        from datetime import timedelta
-        when = now + timedelta(days=self.offset_days % 4000)
-        for i, (name, ang, col) in enumerate(planet_longitudes(when)):
-            r = R * (0.22 + 0.78 * (i + 1) / len(PLANETS))
-            p.setPen(QPen(QColor(t.border), 1))
-            p.setBrush(Qt.NoBrush)
-            p.drawEllipse(c, r, r)
-            pos = QPointF(c.x() + r * math.cos(ang), c.y() - r * math.sin(ang))
-            size = 3.5 + (3 if name in ("Jupiter", "Saturn") else 0) + (1 if name == "Earth" else 0)
-            glow = QRadialGradient(pos, size * 3)
-            gc = QColor(col)
-            gc.setAlpha(90)
-            glow.setColorAt(0, gc)
-            glow.setColorAt(1, QColor(0, 0, 0, 0))
-            p.setPen(Qt.NoPen)
-            p.setBrush(glow)
-            p.drawEllipse(pos, size * 3, size * 3)
-            p.setBrush(QColor(col))
-            p.drawEllipse(pos, size, size)
-            if name == "Saturn":
-                p.setPen(QPen(QColor(col), 1.2))
-                p.setBrush(Qt.NoBrush)
-                p.drawEllipse(pos, size * 2, size * 0.7)
-        sun = QRadialGradient(c, R * 0.16)
-        sun.setColorAt(0, QColor("#FFF3C4"))
-        sun.setColorAt(0.4, QColor("#F5B841"))
-        sun.setColorAt(1, QColor(245, 184, 65, 0))
-        p.setPen(Qt.NoPen)
-        p.setBrush(sun)
-        p.drawEllipse(c, R * 0.16, R * 0.16)
-        # moon phase glyph, bottom-left
-        age, name, illum = moon_phase(now)
-        mc, mr = QPointF(26, h - 26), 14
-        p.setBrush(QColor(t.surface2))
-        p.drawEllipse(mc, mr, mr)
-        lit = QPainterPath()
-        waxing = age < SYNODIC / 2
-        k = 1 - 2 * illum
-        lit.moveTo(mc.x(), mc.y() - mr)
-        lit.arcTo(QRectF(mc.x() - mr, mc.y() - mr, 2 * mr, 2 * mr), 90, -180 if waxing else 180)
-        lit.arcTo(QRectF(mc.x() - abs(k) * mr, mc.y() - mr, 2 * abs(k) * mr, 2 * mr), 270,
-                  (-180 if k < 0 else 180) * (1 if waxing else -1))
-        p.setBrush(QColor("#ECE7D8"))
-        p.drawPath(lit)
-        p.setPen(QColor(t.muted))
-        p.drawText(QRectF(48, h - 36, w - 56, 20), Qt.AlignLeft | Qt.AlignVCenter, f"{name} · {illum * 100:.0f}% lit")
-        p.end()
-
 
 SUIT_GLYPH = {"Major": "✶", "Wands": "⟊", "Cups": "◡", "Swords": "†", "Pentacles": "⬠"}
 SUIT_COLOUR = {"Major": "#8B7CF6", "Wands": "#E0704F", "Cups": "#4C9AF0", "Swords": "#A1A9BA", "Pentacles": "#E9A23B"}

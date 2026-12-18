@@ -17,7 +17,7 @@ from sibyl.shell.base import WorkspaceBase
 appearance = Settings("appearance", {"mode": "dark", "accent": "Iris"})
 
 SHORTCUTS = [
-    ("Ctrl+K", "Search workspaces and actions"), ("Ctrl+1 … Ctrl+8", "Switch workspace"), ("F1", "Welcome guide"),
+    ("Ctrl+K", "Search workspaces and actions"), ("Ctrl+1 … Ctrl+9", "Switch workspace"), ("F1", "Welcome guide"),
     ("Space", "Music or video: play / pause (when a list or player has focus)"), ("Ctrl+F", "Music: search library"),
     ("Ctrl+→ / Ctrl+←", "Music: next / previous"), ("F / Esc", "Video: full screen / leave"),
     ("← / →", "Video: back / forward 5 seconds"), ("Ctrl+R", "Passphrase: new phrase"),
