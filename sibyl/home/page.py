@@ -171,51 +171,69 @@ class HomeWorkspace(WorkspaceBase):
         card.add_action(ui.button("Draw", "sparkle", self.draw_tarot))
         return card
 
-    def draw_tarot(self, save=True):
+    def draw_tarot(self, save=True, animate=True):
         deck = content.tarot_deck()
         picks = []
         while len(picks) < 3:
             i = secrets.randbelow(len(deck))
             if i not in [p[0] for p in picks]:
                 picks.append((i, secrets.randbelow(4) == 0))
-        self._show_tarot(picks)
+        self._show_tarot(picks, animate=animate)
         if save:
             self._save_draw("tarot", picks)
 
-    def _show_tarot(self, picks):
+    def _show_tarot(self, picks, animate=False):
         deck = content.tarot_deck()
         for slot, (i, rev) in enumerate(picks):
             c = deck[i]
-            self.tarot_widgets[slot].set_card(c, rev, content.POSITIONS[slot])
-            self.tarot_text[slot].setText(f"<b>{c['name']}{' (reversed)' if rev else ''}</b><br>"
-                                          f"{c['reversed'] if rev else c['upright']}")
+            text = f"<b>{c['name']}{' (reversed)' if rev else ''}</b><br>{c['reversed'] if rev else c['upright']}"
+            label = self.tarot_text[slot]
+            if animate:
+                # Shuffle together, then turn the cards over left to right; each meaning appears as its card lands.
+                label.setText("")
+                self.tarot_widgets[slot].reveal(c, rev, content.POSITIONS[slot], flip_at=1.3 + slot * 0.35,
+                                                on_done=lambda lab=label, tx=text: lab.setText(tx))
+            else:
+                self.tarot_widgets[slot].set_card(c, rev, content.POSITIONS[slot])
+                label.setText(text)
 
     # runes ---------------------------------------------------------------
     def _rune_card(self):
         card = ui.Card("Rune cast", "Three stones from the Elder Futhark.")
         self.stones = [RuneStone() for _ in range(3)]
         self.rune_text = ui.label("Cast the stones to read them.", "Muted", wrap=True)
+        self.rune_text.setAlignment(Qt.AlignLeft | Qt.AlignTop)
+        self.rune_text.setMinimumHeight(self.rune_text.fontMetrics().lineSpacing() * 3 + 4)
         card.add(ui.hbox(*self.stones), self.rune_text)
         card.add_action(ui.button("Cast", "sparkle", self.cast_runes))
         return card
 
-    def cast_runes(self, save=True):
+    def cast_runes(self, save=True, animate=True):
         idx = []
         while len(idx) < 3:
             i = secrets.randbelow(len(content.RUNES))
             if i not in idx:
                 idx.append(i)
-        self._show_runes(idx)
+        self._show_runes(idx, animate=animate)
         if save:
             self._save_draw("runes", idx)
 
-    def _show_runes(self, idx):
+    def _show_runes(self, idx, animate=False):
         lines = []
         for slot, i in enumerate(idx):
             rune = content.RUNES[i]
-            self.stones[slot].set_rune(rune)
             lines.append(f"<b>{content.POSITIONS[slot]}: {rune[0]}</b> ({rune[2]}) — {rune[3]}")
-        self.rune_text.setText("<br>".join(lines))
+            if animate:
+                # Tumble together, then turn the stones over left to right; the reading appears with the last one.
+                last = slot == len(idx) - 1
+                self.stones[slot].reveal(rune, seed=slot + 1, flip_at=1.15 + slot * 0.3,
+                                         on_done=(lambda: self.rune_text.setText("<br>".join(lines))) if last else None)
+            else:
+                self.stones[slot].set_rune(rune)
+        if animate:
+            self.rune_text.setText("Casting…")
+        else:
+            self.rune_text.setText("<br>".join(lines))
 
     def _save_draw(self, kind, value):
         draws = self.state.get("draws")
@@ -230,12 +248,12 @@ class HomeWorkspace(WorkspaceBase):
         if t and t.get("day") == today:
             self._show_tarot([tuple(x) for x in t["value"]])
         else:
-            self.draw_tarot()
+            self.draw_tarot(animate=False)
         r = draws.get("runes")
         if r and r.get("day") == today:
             self._show_runes(r["value"])
         else:
-            self.cast_runes()
+            self.cast_runes(animate=False)
 
     # markets glance ------------------------------------------------------
     def _markets_card(self):

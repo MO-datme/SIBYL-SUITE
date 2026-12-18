@@ -65,6 +65,7 @@ ruff check --select F sibyl tests
   Vault archive and fallback.
 * `tests/test_gui.py` opens every workspace offscreen and checks that every command-palette command resolves.
 * `tools/dev/screenshot.py` takes a screenshot of a workspace with no display. Use it to check layout.
+* `tools/dev/record_draw.py` records the Home tarot or rune animation as a GIF with no display.
 * `tools/dev/fake_llm.py` is a fake LM Studio on `127.0.0.1:1234`, for exercising Forecast end to end.
 * On a headless Debian/Ubuntu box, Qt needs: `libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3 libpulse0`.
 

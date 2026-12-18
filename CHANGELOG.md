@@ -6,6 +6,10 @@
   Elder Futhark stones with a soft shadow. Art is in `sibyl/data/tarot` and `sibyl/data/runes`; if the files are
   missing, the old drawn cards and stones are used. Meanings under the cards now keep three lines of room, so a long
   meaning no longer shrinks its card.
+- Home: drawing is animated. *Draw* shuffles each card as a small stack of backs, then turns the cards over left to
+  right, and each meaning appears as its card lands. *Cast* tumbles three uncarved stones, then turns them over to
+  show their runes. The day's saved draw still appears without animation at start-up.
+- `tools/dev/record_draw.py` records either animation as a GIF with no display, stepping the clock frame by frame.
 
 ## 1.0.3 — 17 December 2026
 - Linux launcher: when double-clicked with setup still to do, it reopens itself in Konsole (or another terminal)

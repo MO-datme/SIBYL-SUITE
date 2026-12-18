@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+import time
 from datetime import datetime, timezone
 
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
@@ -162,8 +163,76 @@ def _soft_shadow(p: QPainter, r: QRectF, radius: float, offset: QPointF, alpha: 
     p.restore()
 
 
+def clock() -> float:
+    """Seconds on a steady clock. Animations read time through this, so tools/dev can step it frame by frame."""
+    return time.monotonic()
+
+
+def _ease_in_out(x: float) -> float:
+    x = min(1.0, max(0.0, x))
+    return x * x * (3 - 2 * x)
+
+
+class _Reveal:
+    """Timing for one widget's draw animation: a shuffle (or shake) from 0 s, then a flip starting at flip_at."""
+
+    def __init__(self, widget: QWidget):
+        self.widget = widget
+        self.start = None
+        self.shuffle = self.flip_at = self.flip = 0.0
+        self.on_done = None
+        self.timer = QTimer(widget)
+        self.timer.setInterval(16)
+        self.timer.timeout.connect(self._tick)
+
+    def run(self, shuffle: float, flip_at: float, flip: float, on_done=None):
+        self.start, self.shuffle, self.flip_at, self.flip, self.on_done = clock(), shuffle, flip_at, flip, on_done
+        self.timer.start()
+        self.widget.update()
+
+    def stop(self):
+        self.timer.stop()
+        self.start = None
+
+    @property
+    def active(self) -> bool:
+        return self.start is not None
+
+    def elapsed(self) -> float:
+        return clock() - self.start if self.start is not None else 1e9
+
+    def _tick(self):
+        if self.elapsed() >= self.flip_at + self.flip:
+            done, self.on_done = self.on_done, None
+            self.stop()
+            if done:
+                done()
+        self.widget.update()
+
+    def state(self):
+        """('shuffle', 0..1), ('wait', None) or ('flip', 0..1), or None when idle."""
+        if not self.active:
+            return None
+        e = self.elapsed()
+        if e < self.shuffle:
+            return "shuffle", e / self.shuffle
+        if e < self.flip_at:
+            return "wait", None
+        return "flip", min(1.0, (e - self.flip_at) / self.flip)
+
+
+def _flip_scale(f: float) -> tuple[bool, float, float]:
+    """For flip progress f: (face showing?, horizontal scale, lift scale). The card turns about its vertical axis."""
+    a = _ease_in_out(f) * math.pi
+    return a > math.pi / 2, abs(math.cos(a)), 1 + 0.08 * math.sin(a)
+
+
 class TarotCard(QWidget):
-    """A Rider-Waite-Smith card (1909 art), turned 180 degrees when reversed. Shows the card back before a draw."""
+    """A Rider-Waite-Smith card (1909 art), turned 180 degrees when reversed. Shows the card back before a draw.
+
+    reveal() plays the draw: the deck is shuffled as a small overhand stack of card backs, then the top card flips
+    over to show its face.
+    """
 
     def __init__(self):
         super().__init__()
@@ -171,49 +240,95 @@ class TarotCard(QWidget):
         self.reversed = False
         self.position = ""
         self._scaled = _ScaledArt()
+        self._scaled_back = _ScaledArt()
+        self._reveal = _Reveal(self)
         self.setMinimumSize(120, 200)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
 
     def set_card(self, card, reversed_, position):
+        self._reveal.stop()
         self.card, self.reversed, self.position = card, reversed_, position
         name = card["name"] + (" (reversed)" if reversed_ else "")
         self.setToolTip(name)
         self.setAccessibleName(f"{position}: {name}" if position else name)
         self.update()
 
+    def reveal(self, card, reversed_, position, shuffle=1.1, flip_at=1.3, flip=0.55, on_done=None):
+        self.set_card(card, reversed_, position)
+        self._reveal.run(shuffle, flip_at, flip, on_done)
+
+    def _geometry(self):
+        h = self.height() - 10
+        w = min(self.width() - 10, h * 0.6)
+        h = w / 0.6
+        return QRectF((self.width() - w) / 2, (self.height() - h) / 2 - 2, w, h)
+
     def paintEvent(self, _):
         t = theme.tokens()
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         p.setRenderHint(QPainter.SmoothPixmapTransform)
-        h = self.height() - 10
-        w = min(self.width() - 10, h * 0.6)
-        h = w / 0.6
-        r = QRectF((self.width() - w) / 2, (self.height() - h) / 2 - 2, w, h)
-        path = content.tarot_image(self.card) if self.card else content.tarot_back()
-        pm = self._scaled.get(self, path, w, h)
-        if pm is None:
+        r = self._geometry()
+        w, h = r.width(), r.height()
+        face = self._scaled.get(self, content.tarot_image(self.card), w, h) if self.card else None
+        back = self._scaled_back.get(self, content.tarot_back(), w, h)
+        if (face if self.card else back) is None:
             self._paint_drawn(p, t, r, w)
             p.end()
             return
-        radius = max(4.0, w * 0.045)
-        _soft_shadow(p, r, radius, QPointF(0, 3), 110 if t.mode == "dark" else 60)
-        clip = QPainterPath()
-        clip.addRoundedRect(r, radius, radius)
-        p.save()
-        p.setClipPath(clip)
-        if self.reversed:
-            p.translate(r.center())
-            p.rotate(180)
-            p.translate(-r.center())
-        pr = QRectF(0, 0, pm.width() / pm.devicePixelRatio(), pm.height() / pm.devicePixelRatio())
-        pr.moveCenter(r.center())
-        p.drawPixmap(pr.topLeft(), pm)
-        p.restore()
-        p.setPen(QPen(QColor(0, 0, 0, 90) if t.mode == "dark" else QColor(t.border), 1))
-        p.setBrush(Qt.NoBrush)
-        p.drawRoundedRect(r.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius)
+        state = self._reveal.state()
+        if state is None:
+            self._paint_card(p, t, r, face if self.card else back, self.reversed if self.card else False)
+        elif state[0] == "shuffle":
+            self._paint_shuffle(p, t, r, back, state[1])
+        elif state[0] == "wait" or back is None:
+            self._paint_card(p, t, r, back or face, False)
+        else:
+            shows_face, sx, lift = _flip_scale(state[1])
+            self._paint_card(p, t, r, face if shows_face else back, self.reversed and shows_face, sx, lift)
         p.end()
+
+    def _paint_shuffle(self, p, t, r, back, s):
+        """An overhand shuffle: three backs take turns sliding out to the side and tucking under the stack."""
+        spare = max(0.0, (self.width() - r.width()) / 2 - 6)
+        reach = min(r.width() * 0.34, spare + r.width() * 0.1)
+        settle = 1 - _ease_in_out((s - 0.8) / 0.2)  # the stack squares up over the last fifth
+        cards = []
+        for k in range(3):
+            ph = (s * 2.0 + k / 3) % 1.0
+            out = math.sin(ph * math.pi) * settle
+            side = -1 if k % 2 else 1
+            # Coming back in, a card goes under the stack, so depth flips halfway through its swing.
+            depth = (1 - ph) if ph > 0.5 else 1 + ph
+            cards.append((depth, side * out * reach, side * out * 7, out))
+        for depth, dx, angle, out in sorted(cards):
+            self._paint_card(p, t, r.translated(dx, -out * r.height() * 0.03), back, False, 1.0, 1.0, angle, shade=0.4)
+
+    def _paint_card(self, p, t, r, pm, upside_down, sx=1.0, lift=1.0, angle=0.0, shade=1.0):
+        radius = max(4.0, r.width() * 0.045)
+        p.save()
+        p.translate(r.center())
+        if angle:
+            p.rotate(angle)
+        p.scale(sx * lift, lift)
+        p.translate(-r.center())
+        if sx > 0.02:
+            _soft_shadow(p, r, radius, QPointF(0, 3 + (lift - 1) * 60), int((110 if t.mode == "dark" else 60) * shade))
+            clip = QPainterPath()
+            clip.addRoundedRect(r, radius, radius)
+            p.setClipPath(clip)
+            if upside_down:
+                p.translate(r.center())
+                p.rotate(180)
+                p.translate(-r.center())
+            pr = QRectF(0, 0, pm.width() / pm.devicePixelRatio(), pm.height() / pm.devicePixelRatio())
+            pr.moveCenter(r.center())
+            p.drawPixmap(pr.topLeft(), pm)
+            p.setClipping(False)
+            p.setPen(QPen(QColor(0, 0, 0, 90) if t.mode == "dark" else QColor(t.border), 1))
+            p.setBrush(Qt.NoBrush)
+            p.drawRoundedRect(r.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius)
+        p.restore()
 
     def _paint_drawn(self, p, t, r, w):
         """Fallback when the art files are missing: the original drawn card."""
@@ -256,46 +371,92 @@ class TarotCard(QWidget):
 
 
 class RuneStone(QWidget):
-    """A carved Elder Futhark stone (photographed art with a transparent background) with a soft shadow."""
+    """A carved Elder Futhark stone (photographed art with a transparent background) with a soft shadow.
+
+    reveal() plays the cast: an uncarved-side-up stone tumbles in the bag, lands, then turns over to show its rune.
+    """
 
     def __init__(self):
         super().__init__()
         self.rune = None
         self._scaled = _ScaledArt()
+        self._scaled_blank = _ScaledArt()
+        self._reveal = _Reveal(self)
+        self.seed = 0
         self.setMinimumSize(90, 110)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
 
     def set_rune(self, rune):
+        self._reveal.stop()
         self.rune = rune
         self.setToolTip(f"{rune[0]} ({rune[1]})")
         self.setAccessibleName(rune[0])
         self.update()
+
+    def reveal(self, rune, seed=0, shake=1.0, flip_at=1.15, flip=0.5, on_done=None):
+        self.set_rune(rune)
+        self.seed = seed
+        self._reveal.run(shake, flip_at, flip, on_done)
 
     def paintEvent(self, _):
         t = theme.tokens()
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         p.setRenderHint(QPainter.SmoothPixmapTransform)
-        pm = self._scaled.get(self, content.rune_image(self.rune), self.width() - 12, self.height() - 14) \
-            if self.rune else None
-        if pm is None:
+        bw, bh = self.width() - 12, self.height() - 22
+        face = self._scaled.get(self, content.rune_image(self.rune), bw, bh) if self.rune else None
+        blank = self._scaled_blank.get(self, content.rune_image(("blank",)), bw, bh)
+        if face is None:
             self._paint_drawn(p, t)
             p.end()
             return
+        state = self._reveal.state()
+        if state is None:
+            self._paint_stone(p, t, face)
+        elif state[0] == "shuffle":
+            s = state[1]
+            # Tumbling: hops that shrink as the stone settles, with a wobble that doesn't line up between stones.
+            decay = 1 - _ease_in_out(s)
+            ph = s * 3.2 + self.seed * 0.37
+            hop = abs(math.sin(ph * math.pi)) * decay
+            angle = math.sin((s * 4.4 + self.seed * 0.53) * math.pi) * 22 * decay
+            self._paint_stone(p, t, blank or face, hop=hop, angle=angle,
+                              dx=math.sin((s * 2.1 + self.seed * 0.29) * math.pi) * 6 * decay)
+        elif state[0] == "wait":
+            self._paint_stone(p, t, blank or face)
+        else:
+            shows_face, sx, lift = _flip_scale(state[1])
+            self._paint_stone(p, t, face if shows_face or blank is None else blank, sx=sx, hop=(lift - 1) * 2.5)
+        p.end()
+
+    def _paint_stone(self, p, t, pm, sx=1.0, hop=0.0, angle=0.0, dx=0.0):
         w, h = pm.width() / pm.devicePixelRatio(), pm.height() / pm.devicePixelRatio()
-        r = QRectF((self.width() - w) / 2, (self.height() - h) / 2 - 3, w, h)
-        # The stones are lit from the upper left, so the shadow falls down and to the right.
-        shadow = r.adjusted(w * 0.10, h * 0.12, -w * 0.04, h * 0.02).translated(w * 0.04, h * 0.05)
+        lift = hop * h * 0.12
+        r = QRectF((self.width() - w) / 2 + dx, (self.height() - h) / 2 + 2 - lift, w, h)
+        # The stones are lit from the upper left, so the shadow falls down and to the right; it spreads and fades
+        # as the stone lifts.
+        base = QRectF((self.width() - w) / 2 + dx, (self.height() - h) / 2 + 2, w, h)
+        shadow = base.adjusted(w * 0.10, h * 0.12, -w * 0.04, h * 0.02).translated(w * 0.04, h * 0.05)
+        shadow = QRectF(shadow.center().x() - shadow.width() * max(sx, 0.35) / 2, shadow.top(),
+                        shadow.width() * max(sx, 0.35), shadow.height())
         g = QRadialGradient(shadow.center(), max(shadow.width(), shadow.height()) * 0.55)
-        a = 150 if t.mode == "dark" else 90
+        a = int((150 if t.mode == "dark" else 90) * (1 - 0.5 * min(1.0, hop)))
         g.setColorAt(0, QColor(0, 0, 0, a))
         g.setColorAt(0.75, QColor(0, 0, 0, a // 3))
         g.setColorAt(1, QColor(0, 0, 0, 0))
         p.setPen(Qt.NoPen)
         p.setBrush(g)
         p.drawEllipse(shadow.adjusted(-6, -6, 6, 6))
+        if sx <= 0.02:
+            return
+        p.save()
+        p.translate(r.center())
+        if angle:
+            p.rotate(angle)
+        p.scale(sx, 1)
+        p.translate(-r.center())
         p.drawPixmap(r.topLeft(), pm)
-        p.end()
+        p.restore()
 
     def _paint_drawn(self, p, t):
         """Fallback when the art files are missing: a drawn stone with the glyph in text."""

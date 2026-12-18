@@ -11,7 +11,7 @@ orrery, the Latin word list and the sayings were written or drawn in code for th
 | Marble Oracle | Sibyl Suite | Notes |
 |---|---|---|
 | HOME: Latin word of the moment with IPA and recorded voices | Home › Word of the day | 60 hand-written entries, classical and Church IPA, example sentence; *Say it* uses the system's speech engine |
-| HOME: tarot, runes | Home › Three-card reading, Rune cast | Full 78-card Rider-Waite-Smith deck (1909 art, reversed cards turned 180°) and 24 carved Elder Futhark stones; drawn fallback if the art is missing; today's draw is remembered |
+| HOME: tarot, runes | Home › Three-card reading, Rune cast | Full 78-card Rider-Waite-Smith deck (1909 art, reversed cards turned 180°) and 24 carved Elder Futhark stones; shuffle-and-flip and tumble-and-turn animations on Draw/Cast; drawn fallback if the art is missing; today's draw is remembered |
 | HOME: Plate Vault (rotating ASCII marble statues) | Home › Plate vault | Carried over from the original at the owner's request: the same 14-plate archive, loader, fit/downsample logic, micro-glyph rasteriser and limestone inks, with the same 16 s dwell and 8 s turn. Adds previous/next/pause controls |
 | HOME: the train "transmission" scene | Home › The sky today | Replaced by an animated orrery with real mean planetary positions and the moon's phase |
 | HOME: rotating watchlist chart | Home › Markets card | Sparklines and change for the first four watchlist markets |
